@@ -1,8 +1,8 @@
 // Offline-Speicher: App-Dateien zuerst aus dem Netz (damit Updates sofort kommen), sonst aus dem Cache.
-const VERSION = 'ayat-v9';
+const VERSION = 'ayat-v11';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'quran.js', 'audio.js', 'prayer.js', 'mosques.js', 'learn.js', 'ramadan.js', 'path.js', 'translit.js', 'learn-data.js', 'poses.js', 'manifest.webmanifest',
   'data/surahs.json', 'data/quran-uthmani.txt', 'data/languages.json', 'fonts/amiri-quran-arabic.woff2', 'vendor/adhan.esm.min.js',
-  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+  'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -1,6 +1,8 @@
-// Moscheen in der Nähe aus OpenStreetMap (Overpass), weltweit, kostenlos, ohne Konto.
-// Mehrere freie Overpass-Server gleichzeitig fragen, die erste gültige Antwort gewinnt.
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+// Moscheen in der Nähe, weltweit, aus dem eigenen Datensatz der App (data/mosques/).
+// Kein fremder Server: Die App lädt nur die Kacheln (0,5° × 0,5°, rund 50 km) um den Standort von der eigenen Adresse.
+// Der genaue Standort verlässt das Gerät nicht. Entfernungen werden hier auf dem Gerät berechnet.
+// Erzeugt werden die Kacheln mit tools/build-mosques.py (monatlich per GitHub Action).
+const BASE = 'data/mosques/';
 
 export function distance(a, b) {
   const R = 6371000, rad = Math.PI / 180;
@@ -9,83 +11,67 @@ export function distance(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-// Datensparsam: An die Server geht nur ein auf ca. 200 m gerundeter Standort (Raster 0,002°).
-// Entfernungen zu den Moscheen rechnet die App danach auf dem Gerät mit dem genauen Standort.
-const coarse = loc => ({ lat: +(Math.round(loc.lat / 0.002) * 0.002).toFixed(3), lng: +(Math.round(loc.lng / 0.002) * 0.002).toFixed(3) });
-
-async function query(exact, radius) {
-  const loc = coarse(exact);
-  const q = `[out:json][timeout:8];(nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${loc.lat},${loc.lng}););out center 80;`;
-  const ctrls = SERVERS.map(() => new AbortController());
-  const timer = setTimeout(() => ctrls.forEach(c => c.abort()), 9000);
-  try {
-    return await Promise.any(SERVERS.map(async (url, i) => {
-      const r = await fetch(`${url}?data=${encodeURIComponent(q)}`, { signal: ctrls[i].signal });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      const d = await r.json();
-      if (!Array.isArray(d.elements)) throw new Error('Antwort ungültig');
-      ctrls.forEach((c, j) => j !== i && c.abort());
-      return d.elements;
-    }));
-  } finally { clearTimeout(timer); }
+let indexP = null;
+const tileP = new Map();
+function index() {
+  return indexP ||= fetch(BASE + 'index.json').then(r => {
+    if (!r.ok) throw new Error('Index fehlt');
+    return r.json();
+  }).then(d => ({ step: d.step, date: d.date, has: new Set(d.tiles) })).catch(e => { indexP = null; throw e; });
+}
+function tile(k) {
+  if (!tileP.has(k)) tileP.set(k, fetch(BASE + k + '.json').then(r => r.ok ? r.json() : {}).catch(e => { tileP.delete(k); throw e; }));
+  return tileP.get(k);
 }
 
-// Ersatz, wenn alle Overpass-Server ausfallen: Nominatim-Suche nach typischen Namen im Umkreis von ca. 15 km.
-async function nominatim(exact) {
-  const loc = coarse(exact);
-  const d = 0.14, k = 1 / Math.max(0.2, Math.cos(loc.lat * Math.PI / 180));
-  const vb = `${loc.lng - d * k},${loc.lat + d},${loc.lng + d * k},${loc.lat - d}`;
-  const seen = new Map();
-  for (const term of ['mosque', 'moschee', 'masjid', 'cami', 'مسجد']) {
-    try {
-      const r = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(term)}&viewbox=${vb}&bounded=1&limit=40&addressdetails=1&extratags=1`);
-      if (r.ok) for (const x of await r.json()) {
-        if (x.category !== 'amenity' || x.type !== 'place_of_worship') continue;
-        if (x.extratags?.religion && x.extratags.religion !== 'muslim') continue;
-        const a = x.address || {};
-        seen.set(x.osm_type + x.osm_id, { type: 'node', id: x.osm_id, lat: +x.lat, lon: +x.lon, tags: { name: x.name, 'addr:street': a.road, 'addr:housenumber': a.house_number, 'addr:postcode': a.postcode, 'addr:city': a.city || a.town || a.village, ...(x.extratags || {}) } });
-      }
-    } catch { /* nächster Begriff */ }
-    await new Promise(res => setTimeout(res, 1100)); // Nutzungsregel: höchstens 1 Anfrage pro Sekunde
-  }
-  if (!seen.size) throw new Error('nichts gefunden');
-  return [...seen.values()];
-}
-
-// Sucht erst im Umkreis von 3 km und erweitert bis 50 km, bis genug gefunden sind.
-export async function nearby(loc) {
-  let els = [], radius = 0;
-  for (const r of [3000, 10000, 25000, 50000]) {
-    try { els = await query(loc, r); } catch (e) {
-      if (radius) break;
-      els = await nominatim(loc);
-      radius = 15000;
-      break;
+// Alle vorhandenen Kacheln, die einen Kreis mit radius Metern um loc berühren
+async function tilesAround(loc, radius) {
+  const ix = await index();
+  const s = ix.step, n = Math.round(360 / s);
+  const dLat = radius / 111320, dLng = Math.min(180, radius / (111320 * Math.max(0.05, Math.cos(loc.lat * Math.PI / 180))));
+  const keys = new Set();
+  for (let a = Math.floor((loc.lat - dLat) / s); a <= Math.floor((loc.lat + dLat) / s); a++) {
+    for (let b = Math.floor((loc.lng - dLng) / s); b <= Math.floor((loc.lng + dLng) / s); b++) {
+      const bb = ((b + n / 2) % n + n) % n - n / 2; // über die Datumsgrenze hinweg
+      const k = `${a}_${bb}`;
+      if (ix.has.has(k)) keys.add(k);
     }
-    radius = r;
-    if (els.length >= 6) break;
   }
-  const list = els.map(e => {
-    const p = e.type === 'node' ? { lat: e.lat, lng: e.lon } : { lat: e.center?.lat, lng: e.center?.lon };
-    const t = e.tags || {};
-    const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ');
-    const city = [t['addr:postcode'], t['addr:city']].filter(Boolean).join(' ');
-    return {
-      id: e.type + e.id,
-      ...p,
-      name: t['name:de'] || t.name || t['name:en'] || 'Moschee',
-      nameAr: t['name:ar'] && t['name:ar'] !== t.name ? t['name:ar'] : '',
-      addr: [street, city].filter(Boolean).join(', '),
-      web: t.website || t['contact:website'] || '',
-      phone: t.phone || t['contact:phone'] || '',
-      dist: 0
-    };
-  }).filter(m => Number.isFinite(m.lat));
-  for (const m of list) m.dist = distance(loc, m);
-  list.sort((a, b) => a.dist - b.dist);
-  return { list, radius };
+  return Promise.all([...keys].map(tile));
 }
 
+const toMosque = r => ({ lat: r[0], lng: r[1], name: r[2] || 'Moschee', nameAr: r[3] || '', addr: r[4] || '', web: r[5] || '', phone: r[6] || '', dist: 0 });
+
+// Sucht im Umkreis von 10 km und erweitert bis 50 km, bis genug gefunden sind.
+// Ist im Umkreis von 50 km nichts, werden die nächsten Moscheen bis 300 km gezeigt.
+export async function nearby(loc) {
+  let near = [], radius = 0;
+  for (radius of [10000, 25000, 50000, 300000]) {
+    const ts = await tilesAround(loc, radius);
+    const list = ts.flatMap(t => (t.m || []).map(toMosque));
+    for (const m of list) m.dist = distance(loc, m);
+    near = list.filter(m => m.dist <= radius).sort((a, b) => a.dist - b.dist);
+    if (near.length >= 6 || (radius >= 50000 && near.length)) break;
+  }
+  return { list: near.slice(0, 60), radius };
+}
+
+const regionName = (() => {
+  try { const d = new Intl.DisplayNames(['de'], { type: 'region' }); return c => { try { return d.of(c) || c; } catch { return c; } }; } catch { return c => c; }
+})();
+
+// Ortsname aus der Städteliste (GeoNames, Städte ab 15 000 Einwohnern): nächste Stadt im Umkreis von 60 km
+export async function placeName(loc) {
+  const ts = await tilesAround(loc, 60000);
+  let best = null, bd = Infinity;
+  for (const t of ts) for (const c of t.c || []) {
+    const d = distance(loc, { lat: c[0], lng: c[1] });
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best && bd <= 60000 ? `${best[2]}, ${regionName(best[3])}` : '';
+}
+
+export const dataDate = async () => (await index()).date;
 export const fmtDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('de-DE', { maximumFractionDigits: m < 10000 ? 1 : 0 })} km`;
 export const appleMaps = m => `https://maps.apple.com/?daddr=${m.lat},${m.lng}&q=${encodeURIComponent(m.name)}`;
 export const googleMaps = m => `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;

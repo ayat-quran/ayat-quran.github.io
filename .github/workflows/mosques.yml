@@ -1,0 +1,32 @@
+# Aktualisiert einmal im Monat den Moschee-Datensatz der App (data/mosques/).
+# Quelle: Overture Maps Places (CDLA Permissive 2.0) und GeoNames-Städte (CC BY 4.0).
+# Für öffentliche Repositories sind GitHub Actions kostenlos.
+name: Moschee-Daten aktualisieren
+
+on:
+  schedule:
+    - cron: '0 4 22 * *'   # am 22. jedes Monats, nach dem monatlichen Overture-Release
+  workflow_dispatch:        # oder von Hand unter "Actions" starten
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install duckdb==2.0.1
+      - run: python tools/build-mosques.py
+      - name: Änderungen hochladen
+        run: |
+          git config user.name "Ayat"
+          git config user.email "noreply@users.noreply.github.com"
+          git add data/mosques
+          if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
+          git commit -m "Moschee-Daten aktualisiert"
+          git push

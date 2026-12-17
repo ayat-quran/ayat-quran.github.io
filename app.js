@@ -451,62 +451,33 @@ async function startCompass() {
 
 // ---------- Moscheen ----------
 let mosqueCache = null;
-let leafletP = null;
-function loadLeaflet() {
-  if (window.L) return Promise.resolve(window.L);
-  return leafletP ||= new Promise((res, rej) => {
-    const css = document.createElement('link');
-    css.rel = 'stylesheet';
-    css.href = 'vendor/leaflet/leaflet.css';
-    document.head.appendChild(css);
-    const s = document.createElement('script');
-    s.src = 'vendor/leaflet/leaflet.js';
-    s.onload = () => res(window.L);
-    s.onerror = rej;
-    document.head.appendChild(s);
-  });
-}
-
 function renderMosques() {
   const loc = settings.loc;
   app.innerHTML = `
     <main class="screen">
       <h1 class="title">Moscheen</h1>
       ${loc ? `<p class="sub-title">in der Nähe von ${h(loc.name || `${loc.lat}, ${loc.lng}`)}</p>` : ''}
-      ${loc ? '<div id="map"></div>' : ''}
       <div id="m-list" style="margin-top:14px">${loc ? '<div class="loading">Suche Moscheen …</div>' : `
         <div class="card empty">${I.mosque}<h2>Moscheen in deiner Nähe</h2><p class="muted">Weltweit, egal wo du gerade bist. Dafür braucht die App deinen Standort.</p><button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button><p class="small err" id="loc-err"></p></div>`}</div>
       ${loc ? `<button class="pill-btn ghost" style="margin-top:14px" data-act="locate-mosques">${I.loc} Standort aktualisieren</button><p class="small err" id="loc-err"></p>` : ''}
-      <p class="hint">Daten von OpenStreetMap. Kleinere Moscheen und Gebetsräume fehlen dort manchmal.</p>
+      <p class="hint" id="m-src">Moschee-Daten: Overture Maps Foundation. Kleinere Moscheen und Gebetsräume fehlen manchmal. Tippe auf eine Moschee für die Route.</p>
     </main>`;
   if (!loc) return;
   const myRoute = location.hash;
-  const slow = setTimeout(() => { const l = document.querySelector('#m-list .loading'); if (l) l.textContent = 'Kartendienst ist langsam, suche weiter …'; }, 6000);
-  cleanup.push(() => clearTimeout(slow));
   const key = `${loc.lat},${loc.lng}`;
   const data = mosqueCache?.key === key ? Promise.resolve(mosqueCache.data) : M.nearby(loc).then(d => (mosqueCache = { key, data: d }, d));
-  Promise.all([data, loadLeaflet()]).then(([d, L]) => {
-    if (location.hash !== myRoute || !document.getElementById('map')) return;
+  data.then(d => {
+    if (location.hash !== myRoute || !document.getElementById('m-list')) return;
     const list = d.list.slice(0, 40);
-    const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([loc.lat, loc.lng], 14);
-    cleanup.push(() => map.remove());
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
-    L.marker([loc.lat, loc.lng], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(map);
-    const pin = L.divIcon({ className: '', html: `<div class="m-pin">${I.pin}</div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
-    const bounds = [[loc.lat, loc.lng]];
-    list.forEach((m, i) => {
-      L.marker([m.lat, m.lng], { icon: pin }).addTo(map).on('click', () => mosqueSheet(m));
-      if (i < 8) bounds.push([m.lat, m.lng]);
-    });
-    if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+    const far = d.radius > 50000;
     document.getElementById('m-list').innerHTML = list.length ? `
-      <div class="section-h" style="margin-top:4px">${list.length} gefunden${d.radius > 3000 ? ` im Umkreis von ${d.radius / 1000} km` : ''}</div>
+      <div class="section-h" style="margin-top:4px">${far ? 'Keine Moschee im Umkreis von 50 km. Die nächsten:' : `${list.length} im Umkreis von ${d.radius / 1000} km`}</div>
       <div class="list">${list.map((m, i) => `
         <button class="row mosque" data-mosque="${i}">
           <div class="badge"><span>${i + 1}</span></div>
           <div class="grow"><div class="name">${h(m.name)}</div><div class="addr">${h(m.addr || m.nameAr || 'Adresse unbekannt')}</div></div>
           <span class="dist">${M.fmtDist(m.dist)}</span>
-        </button>`).join('')}</div>` : '<div class="card empty muted">Im Umkreis von 50 km wurde keine Moschee gefunden.</div>';
+        </button>`).join('')}</div>` : '<div class="card empty muted">Im Umkreis von 300 km ist keine Moschee eingetragen.</div>';
     document.getElementById('m-list').onclick = e => {
       const b = e.target.closest('[data-mosque]');
       if (b) mosqueSheet(list[+b.dataset.mosque]);
@@ -514,7 +485,7 @@ function renderMosques() {
   }).catch(err => {
     console.error('Moscheen', err);
     if (location.hash !== myRoute) return;
-    document.getElementById('m-list').innerHTML = `<div class="card empty"><p>Die Suche hat nicht geklappt.</p><p class="small muted">${navigator.onLine ? 'Der Kartendienst ist gerade überlastet. Bitte gleich nochmal versuchen.' : 'Kein Internet.'}</p><button class="pill-btn" data-act="reload">Nochmal</button></div>`;
+    document.getElementById('m-list').innerHTML = `<div class="card empty"><p>Die Suche hat nicht geklappt.</p><p class="small muted">${navigator.onLine ? 'Die Moschee-Daten konnten nicht geladen werden. Bitte gleich nochmal versuchen.' : 'Kein Internet. Gespeicherte Gegenden gehen auch offline.'}</p><button class="pill-btn" data-act="reload">Nochmal</button></div>`;
   });
 }
 
@@ -713,15 +684,15 @@ function aboutSheet() {
       <div><b>Übersetzungen:</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> (Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.${info ? ` Aktuell: ${h(info.a)}, Version ${h(info.v)}.` : ''} Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.</div>
       <div><b>Rezitation:</b> Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.</div>
       <div><b>Gebetszeiten:</b> berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.</div>
-      <div><b>Karte &amp; Moscheen:</b> © OpenStreetMap-Mitwirkende (ODbL), Leaflet (BSD-Lizenz).</div>
+      <div><b>Moscheen:</b> Overture Maps Foundation (<a href="https://overturemaps.org" target="_blank" rel="noopener">overturemaps.org</a>), Lizenz: CDLA Permissive 2.0. <b>Städte:</b> GeoNames (<a href="https://www.geonames.org" target="_blank" rel="noopener">geonames.org</a>), Lizenz: CC BY 4.0. Monatlich aktualisiert.</div>
       <div><b>Schrift:</b> Amiri Quran (SIL Open Font License).</div>
     </div>
     <div class="section-h">Datenschutz</div>
     <div class="card stack small">
       <div>Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.</div>
       <div>Übersetzungen werden von QuranEnc.com geladen, Rezitationen von everyayah.com.</div>
-      <div>Für den Ortsnamen wird dein Standort auf etwa 1 km gerundet an OpenStreetMap (nominatim.openstreetmap.org) geschickt.</div>
-      <div>Für die Moscheesuche wird dein Standort auf etwa 200 Meter gerundet an Server von OpenStreetMap geschickt (overpass-api.de, overpass.private.coffee, nominatim.openstreetmap.org). Für die Karte werden Kartenbilder deiner Gegend von tile.openstreetmap.org geladen.</div>
+      <div>Dein Standort verlässt das iPhone nicht. Für Moscheen und den Ortsnamen lädt die App nur grobe Kartenausschnitte von rund 50 × 50 km von ihrer eigenen Adresse (ayat-quran.github.io) und rechnet die Entfernungen auf dem Gerät aus.</div>
+      <div>Routen öffnest du selbst in Apple Karten oder Google Maps. Erst dann gehen das Ziel und dein Standort an den jeweiligen Anbieter.</div>
       <div>Die App liegt bei GitHub Pages (GitHub Inc., USA). Beim Aufruf speichert GitHub technisch nötige Daten wie deine IP-Adresse.</div>
       <div>Die Gebetszeiten werden ohne Internet berechnet.</div>
     </div>`);

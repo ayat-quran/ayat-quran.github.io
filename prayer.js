@@ -1,6 +1,7 @@
 // Gebetszeiten (offline berechnet mit adhan-js), Standort und Qibla.
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab, Qibla, HighLatitudeRule } from './vendor/adhan.esm.min.js';
 import { settings, save } from './quran.js';
+import { placeName } from './mosques.js';
 
 export const METHODS = [
   ['MuslimWorldLeague', 'Muslimische Weltliga'],
@@ -72,15 +73,6 @@ export function locate() {
       if (loc.name) { settings.loc = loc; save(); }
     }, err => reject(new Error(err.code === 1 ? 'Standort nicht erlaubt. In den iPhone-Einstellungen → Datenschutz → Ortungsdienste → Safari-Websites erlauben.' : 'Standort nicht gefunden. Bitte nochmal versuchen.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 10 * 60 * 1000 });
   });
-}
-
-// Ortsname über OpenStreetMap (kostenlos, ohne Konto). Grob gerundet, damit kein genauer Standort rausgeht.
-async function placeName({ lat, lng }) {
-  const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=de&lat=${lat.toFixed(2)}&lon=${lng.toFixed(2)}`);
-  if (!r.ok) return '';
-  const d = await r.json();
-  const a = d.address || {};
-  return [a.city || a.town || a.village || a.municipality || a.county, a.country].filter(Boolean).join(', ');
 }
 
 export function hijri(date = new Date()) {
