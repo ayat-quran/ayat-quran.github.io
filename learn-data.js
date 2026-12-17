@@ -1,7 +1,7 @@
 // Inhalte für „Beten lernen“: Gebetssätze (Arabisch, Lautschrift, Bedeutung) und Anleitung in 8 Sprachen.
 export const LANGS = [['de', 'Deutsch'], ['en', 'English'], ['tr', 'Türkçe'], ['fr', 'Français'], ['bs', 'Bosanski'], ['sq', 'Shqip'], ['es', 'Español'], ['id', 'Indonesia']];
 // ISO-Codes der Quran-Übersetzungen auf Sprachen der Anleitung abbilden
-export const FROM_EDITION = { deu: 'de', eng: 'en', tur: 'tr', fra: 'fr', bos: 'bs', sqi: 'sq', spa: 'es', ind: 'id' };
+export const FROM_EDITION = { de: 'de', en: 'en', tr: 'tr', fr: 'fr', bs: 'bs', sq: 'sq', es: 'es', id: 'id' };
 
 export const PHRASES = {
   bismillah: { ar: 'بِسْمِ ٱللَّٰهِ', la: 'Bismillāh', t: { de: 'Im Namen Allahs', en: 'In the name of Allah', tr: "Allah'ın adıyla", fr: "Au nom d'Allah", bs: 'U ime Allaha', sq: 'Në emër të Allahut', es: 'En el nombre de Alá', id: 'Dengan nama Allah' } },

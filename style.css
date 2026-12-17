@@ -245,3 +245,4 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .wudu .w-ico { font-size: 26px; width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--bg); border-radius: 12px; }
 .wudu .grow { flex: 1; min-width: 0; }
 .wudu .w-t { line-height: 1.5; }
+.v-fn { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); font-size: 13px; line-height: 1.5; color: var(--muted); white-space: pre-line; }

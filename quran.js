@@ -1,8 +1,17 @@
 // Quran-Daten: Surenliste, Sprachen, Texte (mit Offline-Speicher) und Einstellungen.
-const CDN = 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/';
-export const ARABIC = 'ara-quranuthmanihaf';
-export const TRANSLIT = 'ara-quran-lad4';
-const TEXT_CACHE = 'ayat-text-v1';
+// Quellen (alle für die Nutzung in Apps freigegeben):
+// - Arabischer Text: Tanzil Project, Uthmani 1.1, CC BY 3.0, unverändert in data/quran-uthmani.txt
+// - Lautschrift: in der App selbst aus dem Tanzil-Text berechnet (translit.js)
+// - Übersetzungen: QuranEnc.com (Schnittstelle), unverändert mit Versionsnummer
+import { transliterate } from './translit.js';
+
+export const ARABIC = 'ar';
+export const TRANSLIT = 'tl';
+const TANZIL = 'data/quran-uthmani.txt';
+const QURANENC = 'https://quranenc.com/api/v1/translation/sura/';
+const TEXT_CACHE = 'ayat-text-v2';
+// Alte Kennungen (bis Version 3) auf Sprachen abbilden
+const OLD_LANG = { deu: 'de', eng: 'en', tur: 'tr', fra: 'fr', bos: 'bs', sqi: 'sq', spa: 'es', ind: 'id', urd: 'ur', ben: 'bn', fas: 'fa', hin: 'hi', jpn: 'ja', zho: 'zh', por: 'pt', nld: 'nl', swe: 'sv', ron: 'ro', aze: 'az', hau: 'ha', som: 'so', swa: 'sw', tam: 'ta', tel: 'te', mal: 'ml', kan: 'kn', guj: 'gu', pan: 'pa', pus: 'ps', kur: 'ku', uzb: 'uz', tgk: 'tg', kir: 'ky', tha: 'th', vie: 'vi', yor: 'yo', amh: 'am', orm: 'om', sin: 'si', mkd: 'mk', hrv: 'hr', srp: 'sr', lit: 'lt', kat: 'ka', khm: 'km', uig: 'ug', tgl: 'tl' };
 
 export const DE_NAMES = ['Die Eröffnung', 'Die Kuh', 'Die Sippe Imrans', 'Die Frauen', 'Der Tisch', 'Das Vieh', 'Die Höhen', 'Die Beute', 'Die Reue', 'Yunus', 'Hud', 'Yusuf', 'Der Donner', 'Ibrahim', 'Al-Hidschr', 'Die Biene', 'Die Nachtreise', 'Die Höhle', 'Maryam', 'Ta-Ha', 'Die Propheten', 'Die Pilgerfahrt', 'Die Gläubigen', 'Das Licht', 'Die Unterscheidung', 'Die Dichter', 'Die Ameisen', 'Die Geschichte', 'Die Spinne', 'Die Römer', 'Luqman', 'Die Niederwerfung', 'Die Gruppierungen', 'Saba', 'Der Erschaffer', 'Ya-Sin', 'Die sich Reihenden', 'Sad', 'Die Scharen', 'Der Vergebende', 'Ausführlich dargelegt', 'Die Beratung', 'Der Goldprunk', 'Der Rauch', 'Die Kniende', 'Die Sanddünen', 'Muhammad', 'Der Sieg', 'Die Gemächer', 'Qaf', 'Die Aufwirbelnden', 'Der Berg', 'Der Stern', 'Der Mond', 'Der Allerbarmer', 'Das eintreffende Ereignis', 'Das Eisen', 'Der Streit', 'Die Versammlung', 'Die Geprüfte', 'Die Reihe', 'Der Freitag', 'Die Heuchler', 'Die gegenseitige Übervorteilung', 'Die Scheidung', 'Das Verbot', 'Die Herrschaft', 'Das Schreibrohr', 'Die fällige Stunde', 'Die Aufstiegswege', 'Noah', 'Die Dschinn', 'Der Eingehüllte', 'Der Zugedeckte', 'Die Auferstehung', 'Der Mensch', 'Die Entsandten', 'Die Nachricht', 'Die Entreißenden', 'Er runzelte die Stirn', 'Das Umwickeln', 'Das Zerbrechen', 'Die das Maß Kürzenden', 'Das Zerreißen', 'Die Türme', 'Der Nachtstern', 'Der Höchste', 'Die Bedeckende', 'Die Morgendämmerung', 'Die Ortschaft', 'Die Sonne', 'Die Nacht', 'Der Vormittag', 'Das Weiten', 'Die Feige', 'Das Anhängsel', 'Die Bestimmung', 'Der klare Beweis', 'Das Beben', 'Die Rennenden', 'Das Verhängnis', 'Die Vermehrung', 'Das Zeitalter', 'Der Stichler', 'Der Elefant', 'Quraisch', 'Die Hilfeleistung', 'Die Fülle', 'Die Ungläubigen', 'Die Hilfe', 'Die Palmfasern', 'Die Aufrichtigkeit', 'Das Frühlicht', 'Die Menschen'];
 
@@ -27,7 +36,7 @@ export const RECITERS = [
 
 // ---------- Einstellungen ----------
 const DEFAULTS = {
-  edition: 'deu-frankbubenheima', showTranslit: true, showTrans: true, arSize: 30,
+  edition: 'german_bubenheim', showTranslit: true, showTrans: true, arSize: 30,
   reciter: 'Alafasy_128kbps', last: null, bookmarks: [], method: 'MuslimWorldLeague', madhab: 'Shafi',
   loc: null, listMode: 'surah'
 };
@@ -45,6 +54,12 @@ export async function loadMeta() {
     const [m, l] = await Promise.all([fetch('data/surahs.json').then(r => r.json()), fetch('data/languages.json').then(r => r.json())]);
     meta = m;
     langs = l;
+    // Übersetzung aus älterer Version auf eine QuranEnc-Übersetzung derselben Sprache umstellen
+    if (!editionInfo(settings.edition)) {
+      const code = OLD_LANG[String(settings.edition).split('-')[0]] || (navigator.language || 'de').slice(0, 2);
+      settings.edition = (langs.find(x => x.c === code) || langs.find(x => x.c === 'de')).e[0].id;
+      save();
+    }
   }
   return meta;
 }
@@ -82,32 +97,72 @@ async function getJSON(url) {
   if (cache) await cache.put(url, res.clone()).catch(() => {});
   return res.json();
 }
-export async function chapter(edition, n) {
+// Tanzil-Datei einmal laden: quran[s] = Verse der Sure s
+let quranP = null;
+function quran() {
+  if (!quranP) {
+    quranP = fetch(TANZIL).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(t => {
+      const q = Array.from({ length: 115 }, () => []);
+      for (const line of t.split('\n')) {
+        const m = line.match(/^(\d+)\|(\d+)\|(.+)$/);
+        if (m) q[+m[1]][+m[2] - 1] = m[3].trim();
+      }
+      return q;
+    });
+    quranP.catch(() => { quranP = null; });
+  }
+  return quranP;
+}
+// Tanzil schreibt die Basmala vor Vers 1 (außer Sure 1 und 9). Die App zeigt sie als eigene Zeile.
+const withoutBasmala = (n, verses) => (n === 1 || n === 9) ? verses : verses.map((v, i) => i ? v : v.split(' ').slice(4).join(' '));
+const transUrl = (edition, n) => `${QURANENC}${edition}/${n}?v=${editionInfo(edition)?.v || ''}`;
+function translation(edition, n) {
   const key = edition + '/' + n;
   if (!mem.has(key)) {
-    const p = getJSON(`${CDN}${edition}/${n}.min.json`).then(d => d.chapter.map(v => v.text));
+    const p = getJSON(transUrl(edition, n)).then(d => {
+      const text = [], notes = [];
+      for (const a of d.result) { text[+a.aya - 1] = a.translation; notes[+a.aya - 1] = a.footnotes || ''; }
+      return { text, notes };
+    });
     mem.set(key, p);
     p.catch(() => mem.delete(key));
   }
   return mem.get(key);
 }
-export async function isCached(edition, n) {
-  try { const c = await caches.open(TEXT_CACHE); return !!(await c.match(`${CDN}${edition}/${n}.min.json`)); } catch { return false; }
+export async function chapter(edition, n) {
+  if (edition === ARABIC) return withoutBasmala(n, (await quran())[n]);
+  if (edition === TRANSLIT) {
+    const key = 'tl/' + n;
+    if (!mem.has(key)) mem.set(key, chapter(ARABIC, n).then(v => v.map(transliterate)));
+    return mem.get(key);
+  }
+  return (await translation(edition, n)).text;
 }
-// Alle 114 Suren einer Ausgabe offline speichern.
+// Fußnoten der Übersetzung (QuranEnc liefert sie mit; sie dürfen nicht weggelassen werden)
+export async function notes(edition, n) {
+  if (edition === ARABIC || edition === TRANSLIT) return [];
+  return (await translation(edition, n)).notes;
+}
+export async function isCached(edition, n) {
+  if (edition === ARABIC || edition === TRANSLIT) return true;
+  try { const c = await caches.open(TEXT_CACHE); return !!(await c.match(transUrl(edition, n))); } catch { return false; }
+}
+// Alle 114 Suren einer Übersetzung offline speichern (Arabisch und Lautschrift sind schon in der App).
 export async function downloadAll(editions, onProgress) {
+  await quran();
   const jobs = [];
-  for (const e of editions) for (let n = 1; n <= 114; n++) jobs.push([e, n]);
-  const total = jobs.length;
+  for (const e of editions) if (e !== ARABIC && e !== TRANSLIT) for (let n = 1; n <= 114; n++) jobs.push([e, n]);
+  const total = jobs.length || 1;
   let done = 0;
   const worker = async () => {
     while (jobs.length) {
       const [e, n] = jobs.shift();
-      await chapter(e, n);
+      await translation(e, n);
       onProgress?.(++done, total);
     }
   };
-  await Promise.all(Array.from({ length: 6 }, worker));
+  await Promise.all(Array.from({ length: 4 }, worker));
+  onProgress?.(total, total);
 }
 
 // ---------- Hilfen ----------

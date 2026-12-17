@@ -78,7 +78,7 @@ async function fillQuran(app) {
   for (const box of app.querySelectorAll('.quran-block')) {
     const n = +box.dataset.surah;
     try {
-      const [ar, tr, tl] = await Promise.all([Q.chapter(Q.ARABIC, n), Q.chapter(Q.TRANSLIT, n), info ? Q.chapter(settings.edition, n) : null]);
+      const [ar, tr, tl, fn] = await Promise.all([Q.chapter(Q.ARABIC, n), Q.chapter(Q.TRANSLIT, n), info ? Q.chapter(settings.edition, n) : null, info ? Q.notes(settings.edition, n) : null]);
       if (!box.isConnected) return;
       const dir = info?.d === 'rtl' ? 'rtl' : 'ltr';
       box.innerHTML = ar.map((a, i) => `
@@ -86,6 +86,7 @@ async function fillQuran(app) {
           <div class="say-ar" lang="ar">${h(a)} <span class="v-end">﴿${Q.arNum(i + 1)}﴾</span></div>
           <div class="say-la">${h(tr[i])}</div>
           ${tl ? `<div class="say-tl" dir="${dir}">${h(tl[i])}</div>` : ''}
+          ${fn?.[i] ? `<div class="v-fn" dir="${dir}">${h(fn[i])}</div>` : ''}
         </div>`).join('');
     } catch {
       if (box.isConnected) box.innerHTML = '<div class="small muted">Offline – bitte mit Internet öffnen.</div>';

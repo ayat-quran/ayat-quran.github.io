@@ -173,12 +173,13 @@ async function renderReader(n, startV) {
   const myRoute = location.hash;
   const ed = settings.edition;
   const info = Q.editionInfo(ed);
-  let ar, tr, tl;
+  let ar, tr, tl, fn;
   try {
-    [ar, tr, tl] = await Promise.all([
+    [ar, tr, tl, fn] = await Promise.all([
       Q.chapter(Q.ARABIC, n),
       settings.showTranslit ? Q.chapter(Q.TRANSLIT, n) : null,
-      settings.showTrans && info ? Q.chapter(ed, n) : null
+      settings.showTrans && info ? Q.chapter(ed, n) : null,
+      settings.showTrans && info ? Q.notes(ed, n) : null
     ]);
   } catch {
     if (location.hash !== myRoute) return;
@@ -201,13 +202,14 @@ async function renderReader(n, startV) {
         <div class="v-ar" lang="ar">${h(t)} <span class="v-end">﴿${Q.arNum(v)}﴾</span></div>
         ${tr ? `<div class="v-tr">${h(tr[i])}</div>` : ''}
         ${tl ? `<div class="v-tl" dir="${dir}">${h(tl[i])}</div>` : ''}
+        ${fn?.[i] ? `<div class="v-fn" dir="${dir}">${h(fn[i])}</div>` : ''}
       </article>`;
   }).join('') + `
     <div class="next-surah">
       ${n > 1 ? `<button class="pill-btn ghost" data-go="#/s/${n - 1}">← ${h(Q.surah(n - 1).name)}</button>` : ''}
       ${n < 114 ? `<button class="pill-btn ghost" data-go="#/s/${n + 1}">${h(Q.surah(n + 1).name)} →</button>` : ''}
     </div>
-    ${tl && info ? `<p class="hint" style="text-align:center">Übersetzung: ${h(info.a)} (${h(Q.langName({ c: info.code, l: info.lang }).de)})</p>` : ''}`;
+    <p class="hint" style="text-align:center">Arabischer Text: Tanzil Project (tanzil.net) · Lautschrift: Ayat${tl && info ? `<br>Übersetzung: ${h(info.a)} (${h(Q.langName({ c: info.code, l: info.lang }).de)}) · Quelle: QuranEnc.com, Version ${h(info.v)}` : ''}</p>`;
 
   if (startV > 1) {
     const el = document.getElementById('v' + startV);
@@ -547,7 +549,7 @@ function renderMore() {
 function langSheet() {
   const all = Q.languages().map(l => ({ ...l, n: Q.langName(l) })).sort((a, b) => a.n.de.localeCompare(b.n.de, 'de'));
   const curInfo = Q.editionInfo(settings.edition);
-  const top = ['deu', 'eng', 'tur', 'fra', 'bos', 'alb', 'sqi', 'urd'];
+  const top = ['de', 'en', 'tr', 'fr', 'bs', 'sq', 'ur', 'id'];
   const rowHtml = l => `<button class="check-row" data-lang="${h(l.c)}|${h(l.l)}"><span class="tick">${curInfo?.lang === l.l ? '✓' : ''}</span><div class="grow"><div>${h(l.n.de)}</div>${l.n.self ? `<div class="small muted">${h(l.n.self)}</div>` : ''}</div><span class="small muted">${l.e.length > 1 ? l.e.length + ' Übersetzungen' : ''}</span></button>`;
   openSheet(`Sprache (${all.length})`, `
     <label class="search">${I.search}<input id="lq" type="search" placeholder="Sprache suchen" autocomplete="off"></label>
@@ -639,17 +641,21 @@ async function offlineDownload(btn) {
 }
 
 function aboutSheet() {
+  const info = Q.editionInfo(settings.edition);
   openSheet('Quellen & Datenschutz', `
     <div class="card stack small">
-      <div><b>Quran-Text:</b> Uthmani-Schrift (Hafs) des King Fahd Complex, Lautschrift und Übersetzungen über die freie „quran-api“ (fawazahmed0, Tanzil, QuranEnc).</div>
-      <div><b>Rezitation:</b> everyayah.com</div>
+      <div><b>Arabischer Quran-Text:</b> Tanzil Quran Text (Uthmani, Version 1.1), © 2007–2021 Tanzil Project, Lizenz: Creative Commons Attribution 3.0. Der Text wird unverändert verwendet. Updates und Original: <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>
+      <div><b>Lautschrift:</b> wird von Ayat automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.</div>
+      <div><b>Übersetzungen:</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> (Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.${info ? ` Aktuell: ${h(info.a)}, Version ${h(info.v)}.` : ''} Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.</div>
+      <div><b>Rezitation:</b> Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.</div>
       <div><b>Gebetszeiten:</b> berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.</div>
-      <div><b>Karte &amp; Moscheen:</b> © OpenStreetMap-Mitwirkende, Leaflet (BSD-Lizenz).</div>
+      <div><b>Karte &amp; Moscheen:</b> © OpenStreetMap-Mitwirkende (ODbL), Leaflet (BSD-Lizenz).</div>
       <div><b>Schrift:</b> Amiri Quran (SIL Open Font License).</div>
     </div>
     <div class="section-h">Datenschutz</div>
     <div class="card stack small">
       <div>Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.</div>
+      <div>Übersetzungen werden von QuranEnc.com geladen, Rezitationen von everyayah.com.</div>
       <div>Dein Standort wird gerundet an OpenStreetMap geschickt, um den Ortsnamen und Moscheen zu finden. Für die Karte werden Kartenbilder deiner Gegend geladen.</div>
       <div>Die Gebetszeiten werden ohne Internet berechnet.</div>
     </div>`);
