@@ -17,6 +17,13 @@ export const METHODS = [
   ['MoonsightingCommittee', 'Moonsighting Committee']
 ];
 
+export const HLR = [
+  ['auto', 'Automatisch', 'Die App wählt je nach Ort und Jahreszeit die passende Regel.'],
+  ['MiddleOfTheNight', 'Mitte der Nacht', 'Fadschr spätestens und Ischa frühestens zur Mitte der Nacht.'],
+  ['SeventhOfTheNight', 'Ein Siebtel der Nacht', 'Fadschr und Ischa liegen ein Siebtel der Nacht von Sonnenauf- bzw. -untergang entfernt.'],
+  ['TwilightAngle', 'Dämmerungswinkel', 'Der Abstand richtet sich nach dem Winkel der Methode. Ergibt oft frühere Fadschr-Zeiten.']
+];
+
 export const PRAYERS = [
   ['fajr', 'Fadschr', 'الفجر'],
   ['sunrise', 'Sonnenaufgang', 'الشروق'],
@@ -31,7 +38,12 @@ export function times(date = new Date()) {
   const c = new Coordinates(settings.loc.lat, settings.loc.lng);
   const p = (CalculationMethod[settings.method] || CalculationMethod.MuslimWorldLeague)();
   p.madhab = settings.madhab === 'Hanafi' ? Madhab.Hanafi : Madhab.Shafi;
-  if (Math.abs(settings.loc.lat) > 48) p.highLatitudeRule = HighLatitudeRule.recommended(c);
+  // Regel für hohe Breitengrade (im Sommer in Deutschland wichtig für Fadschr und Ischa)
+  const hlr = settings.hlr || 'auto';
+  if (hlr !== 'auto' && HighLatitudeRule[hlr]) p.highLatitudeRule = HighLatitudeRule[hlr];
+  else if (Math.abs(settings.loc.lat) > 48) p.highLatitudeRule = HighLatitudeRule.recommended(c);
+  // Eigene Korrektur in Minuten je Gebet, damit die Zeiten zum Plan der eigenen Moschee passen
+  for (const [k] of PRAYERS) p.adjustments[k] = +(settings.adj?.[k] || 0);
   const pt = new PrayerTimes(c, date, p);
   return Object.fromEntries(PRAYERS.map(([k]) => [k, pt[k]]));
 }

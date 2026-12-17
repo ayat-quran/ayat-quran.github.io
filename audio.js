@@ -6,7 +6,7 @@ el.preload = 'auto';
 const warm = new Audio();
 warm.preload = 'auto';
 
-export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '' };
+export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '', only: 0 };
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
 const emit = () => listeners.forEach(fn => fn(state));
@@ -26,6 +26,8 @@ function load(s, v, basmala) {
 }
 
 function nextOf(s, v, basmala) {
+  // Lernmodus: nur diesen Vers, so oft wie gewünscht
+  if (state.only) return state.only > 1 ? { s, v } : null;
   if (basmala) return { s, v: 1 };
   if (state.repeat === 'verse') return { s, v };
   if (v < surah(s).verses) return { s, v: v + 1 };
@@ -35,7 +37,13 @@ function nextOf(s, v, basmala) {
 
 // Basmala vor Vers 1 jeder Sure außer Al-Fatiha (dort ist sie Vers 1) und At-Tauba.
 export function play(s, v = 1) {
+  state.only = 0;
   load(s, v, v === 1 && s !== 1 && s !== 9);
+}
+// Nur einen Vers abspielen, times-mal hintereinander (für den Lernpfad)
+export function playOnly(s, v, times = 1) {
+  state.only = times;
+  load(s, v, false);
 }
 export function toggle() {
   if (!state.s) return;
@@ -43,6 +51,7 @@ export function toggle() {
   else el.pause();
 }
 export function stop() {
+  state.only = 0;
   el.pause();
   el.removeAttribute('src');
   el.load();
@@ -67,6 +76,7 @@ el.addEventListener('pause', () => { state.playing = false; emit(); });
 el.addEventListener('waiting', () => { state.loading = true; emit(); });
 el.addEventListener('ended', () => {
   const n = nextOf(state.s, state.v, state.basmala);
+  if (state.only) state.only = n ? state.only - 1 : 0;
   if (n) load(n.s, n.v, false);
   else { state.playing = false; emit(); }
 });

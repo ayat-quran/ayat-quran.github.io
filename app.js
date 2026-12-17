@@ -3,6 +3,8 @@ import * as A from './audio.js';
 import * as P from './prayer.js';
 import * as M from './mosques.js';
 import * as LR from './learn.js';
+import * as RM from './ramadan.js';
+import * as PT from './path.js';
 import { POSES } from './poses.js';
 
 const { settings, save } = Q;
@@ -53,13 +55,17 @@ function parseHash() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 's' && +p[1] >= 1 && +p[1] <= 114) return { tab: 'read', s: +p[1], v: +p[2] || 0 };
   if (p[0] === 'learn') return { tab: 'prayer', learn: true };
+  if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
+  if (p[0] === 'path') return { tab: 'prayer', path: true };
   return { tab: ['read', 'listen', 'prayer', 'mosques', 'more'].includes(p[0]) ? p[0] : 'read' };
 }
 const go = hash => { location.hash = hash; };
-window.addEventListener('hashchange', render);
+window.addEventListener('hashchange', () => render());
 
 let cleanup = [];
-function render() {
+// keepSheet: ein offenes Panel bleibt stehen (z. B. beim Anpassen der Gebetszeiten)
+function render(keepSheet = false) {
+  if (!keepSheet && document.querySelector('.sheet')) closeSheet();
   cleanup.forEach(fn => fn());
   cleanup = [];
   route = parseHash();
@@ -67,6 +73,8 @@ function render() {
   if (route.s) return renderReader(route.s, route.v);
   window.scrollTo(0, 0);
   if (route.learn) return LR.renderLearn(app, null, I.play, I.book);
+  if (route.ramadan) return cleanup.push(RM.render(app, I));
+  if (route.path) return PT.render(app);
   ({ read: renderHome, listen: renderListen, prayer: renderPrayer, mosques: renderMosques, more: renderMore })[route.tab]();
 }
 
@@ -323,6 +331,14 @@ A.onChange(st => {
 
 // ---------- Gebet ----------
 let heading = null;
+// Lernpfad- und Ramadan-Karten auf der Gebet-Seite
+function extraCards() {
+  const r = RM.cardText();
+  const l = PT.learned(), t = PT.total();
+  return `<button class="learn-card" data-go="#/path"><div class="lc-pose lc-txt">${l ? Math.round(l / t * 100) + '%' : I.book}</div><div class="grow"><b>Quran fürs Gebet lernen</b><span>${l ? `${l} von ${t} Versen gelernt` : 'Al-Fatiha und kurze Suren, Vers für Vers'}</span></div><span class="chev">${I.right}</span></button>`
+    + (r ? `<button class="learn-card" data-go="#/ramadan"><div class="lc-pose lc-txt">☾</div><div class="grow"><b>${h(r.title)}</b><span>${h(r.sub)}</span></div><span class="chev">${I.right}</span></button>` : '');
+}
+
 function renderPrayer() {
   const loc = settings.loc;
   if (!loc) {
@@ -336,7 +352,7 @@ function renderPrayer() {
           <button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button>
           <p class="small err" id="loc-err"></p>
         </div>
-        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>
+        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       </main>`;
     return;
   }
@@ -355,7 +371,7 @@ function renderPrayer() {
         <div class="big num" id="countdown">–</div>
         <div class="meta">um ${fmtTime(nx.at)} Uhr</div>
       </div>
-      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>
+      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       <div class="section-h">Heute <button data-act="prayer-settings">${h(method)}</button></div>
       <div class="list times">${P.PRAYERS.map(([k, de, ar]) => `
         <div class="t-row ${nx.key === k && !nx.tomorrow ? 'next' : t[k] < now ? 'past' : ''}">
@@ -384,13 +400,13 @@ function renderPrayer() {
         <button class="pill-btn ghost" data-act="locate">${I.loc} Standort aktualisieren</button>
       </div>
       <p class="small err" id="loc-err"></p>
-      <p class="hint">Die Zeiten werden nach der Methode „${h(method)}“ berechnet. Weicht deine Moschee ab, stelle oben rechts eine andere Methode ein.</p>
+      <p class="hint">Die Zeiten werden nach der Methode „${h(method)}“ berechnet${P.PRAYERS.some(([k]) => +(settings.adj?.[k] || 0)) ? ', mit deinen Korrekturen' : ''}. Weicht deine Moschee ab, tippe oben rechts auf die Methode und pass die Minuten an.</p>
     </main>`;
   const tick = () => {
     const cd = document.getElementById('countdown');
     if (!cd) return;
     const ms = nx.at - Date.now();
-    if (ms <= 0) return render();
+    if (ms <= 0) return render(true);
     const hh = Math.floor(ms / 3600000), mm = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60;
     cd.textContent = `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   };
@@ -617,22 +633,57 @@ function reciterSheet() {
 }
 
 function prayerSettingsSheet() {
+  const adjRow = ([k, de]) => {
+    const a = +(settings.adj?.[k] || 0);
+    const t = P.times();
+    return `<div class="adj-row" data-adj-row="${k}">
+      <div class="grow"><div>${de}</div><div class="small muted">${t ? fmtTime(t[k]) + ' Uhr' : ''}</div></div>
+      <button class="adj-btn" data-adj="${k}|-1" aria-label="${de} eine Minute früher">−</button>
+      <span class="adj-val num">${a > 0 ? '+' : ''}${a} min</span>
+      <button class="adj-btn" data-adj="${k}|1" aria-label="${de} eine Minute später">+</button>
+    </div>`;
+  };
+  const hasAdj = P.PRAYERS.some(([k]) => +(settings.adj?.[k] || 0));
   openSheet('Berechnung', `
     <div class="section-h" style="margin-top:0">Methode</div>
     <div class="list">${P.METHODS.map(([id, n]) => `<button class="check-row" data-method="${id}"><span class="tick">${settings.method === id ? '✓' : ''}</span><div class="grow">${h(n)}</div></button>`).join('')}</div>
+    <p class="hint">Viele türkische Moscheen in Deutschland (z. B. DITIB) richten sich nach Diyanet. Andere nutzen eigene Pläne. Vergleiche mit dem Aushang deiner Moschee.</p>
     <div class="section-h">Asr-Zeit</div>
     <div class="seg"><button data-madhab="Shafi" class="${settings.madhab !== 'Hanafi' ? 'on' : ''}">Standard</button><button data-madhab="Hanafi" class="${settings.madhab === 'Hanafi' ? 'on' : ''}">Hanafi</button></div>
-    <p class="hint">In Deutschland nutzen viele Moscheen „Diyanet“ oder „Muslimische Weltliga“. Am besten mit dem Gebetsplan deiner Moschee vergleichen.</p>`, sheet => {
+    <div class="section-h">An deine Moschee anpassen</div>
+    <p class="hint" style="margin-top:-4px">Leg den Gebetsplan deiner Moschee daneben und verschieb jedes Gebet um ein paar Minuten, bis es passt.</p>
+    <div class="list" id="adj-list">${P.PRAYERS.map(adjRow).join('')}</div>
+    ${hasAdj ? '<button class="pill-btn ghost" style="margin-top:10px" data-adj-reset="1">Korrekturen zurücksetzen</button>' : ''}
+    <div class="section-h">Sommer im Norden</div>
+    <p class="hint" style="margin-top:-4px">In Deutschland wird es im Sommer nachts kaum richtig dunkel. Dann lassen sich Fadschr und Ischa nicht normal berechnen, und man braucht eine Ersatzregel.</p>
+    <div class="list">${P.HLR.map(([id, n, d]) => `<button class="check-row" data-hlr="${id}"><span class="tick">${(settings.hlr || 'auto') === id ? '✓' : ''}</span><div class="grow"><div>${h(n)}</div><div class="small muted">${h(d)}</div></div></button>`).join('')}</div>`, sheet => {
     sheet.addEventListener('click', e => {
+      const adj = e.target.closest('[data-adj]');
+      if (adj) {
+        const [k, d] = adj.dataset.adj.split('|');
+        settings.adj = { ...(settings.adj || {}) };
+        settings.adj[k] = Math.max(-60, Math.min(60, +(settings.adj[k] || 0) + +d));
+        save();
+        for (const row of sheet.querySelectorAll('[data-adj-row]')) row.outerHTML = adjRow(P.PRAYERS.find(p => p[0] === row.dataset.adjRow));
+        if (route.tab === 'prayer' && !route.learn && !route.ramadan && !route.path) render(true);
+        return;
+      }
       const m = e.target.closest('[data-method]');
       const md = e.target.closest('[data-madhab]');
-      if (!m && !md) return;
+      const hl = e.target.closest('[data-hlr]');
+      const rs = e.target.closest('[data-adj-reset]');
+      if (!m && !md && !hl && !rs) return;
       if (m) settings.method = m.dataset.method;
       if (md) settings.madhab = md.dataset.madhab;
+      if (hl) settings.hlr = hl.dataset.hlr;
+      if (rs) settings.adj = {};
       save();
+      const y = sheet.scrollTop;
       closeSheet();
       render();
       prayerSettingsSheet();
+      const ns = document.querySelector('.sheet');
+      if (ns) ns.scrollTop = y;
     });
   });
 }
@@ -721,9 +772,13 @@ document.addEventListener('click', async e => {
   const g = e.target.closest('[data-go]');
   if (g && !g.closest('.sheet')) { e.preventDefault(); return go(g.dataset.go); }
   if (g) { closeSheet(); return go(g.dataset.go); }
+  const rv = e.target.closest('[data-reveal].hidden');
+  if (rv) return rv.classList.remove('hidden');
   const b = e.target.closest('button, [data-act]');
   if (!b) return;
   const d = b.dataset;
+  if (route.path && PT.click(d, b)) return;
+  if (route.ramadan && RM.click(d)) { const y = scrollY; render(); return window.scrollTo(0, y); }
   if (d.list) { settings.listMode = d.list; save(); return renderHome(); }
   if (d.learnLang) { LR.setLearnLang(d.learnLang); const y = scrollY; LR.renderLearn(app, d.learnLang, I.play, I.book); return window.scrollTo(0, y); }
   if (d.learnPlay) { const n = +d.learnPlay; return A.state.s === n ? A.toggle() : A.play(n, 1); }
@@ -751,11 +806,17 @@ document.addEventListener('click', async e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.dataset?.pathHide !== undefined) {
+    settings.pathHide = e.target.checked;
+    save();
+    for (const el of app.querySelectorAll('[data-reveal]')) el.classList.toggle('hidden', settings.pathHide);
+    return;
+  }
   const k = e.target.dataset?.set;
   if (!k) return;
   settings[k] = e.target.checked;
   save();
-  if (route.s) render();
+  if (route.s) render(true);
 });
 
 // ---------- Start ----------
