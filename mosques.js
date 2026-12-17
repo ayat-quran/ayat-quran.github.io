@@ -9,7 +9,12 @@ export function distance(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-async function query(loc, radius) {
+// Datensparsam: An die Server geht nur ein auf ca. 200 m gerundeter Standort (Raster 0,002°).
+// Entfernungen zu den Moscheen rechnet die App danach auf dem Gerät mit dem genauen Standort.
+const coarse = loc => ({ lat: +(Math.round(loc.lat / 0.002) * 0.002).toFixed(3), lng: +(Math.round(loc.lng / 0.002) * 0.002).toFixed(3) });
+
+async function query(exact, radius) {
+  const loc = coarse(exact);
   const q = `[out:json][timeout:8];(nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${radius},${loc.lat},${loc.lng}););out center 80;`;
   const ctrls = SERVERS.map(() => new AbortController());
   const timer = setTimeout(() => ctrls.forEach(c => c.abort()), 9000);
@@ -26,7 +31,8 @@ async function query(loc, radius) {
 }
 
 // Ersatz, wenn alle Overpass-Server ausfallen: Nominatim-Suche nach typischen Namen im Umkreis von ca. 15 km.
-async function nominatim(loc) {
+async function nominatim(exact) {
+  const loc = coarse(exact);
   const d = 0.14, k = 1 / Math.max(0.2, Math.cos(loc.lat * Math.PI / 180));
   const vb = `${loc.lng - d * k},${loc.lat + d},${loc.lng + d * k},${loc.lat - d}`;
   const seen = new Map();

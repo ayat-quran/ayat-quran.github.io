@@ -721,7 +721,7 @@ function aboutSheet() {
       <div>Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.</div>
       <div>Übersetzungen werden von QuranEnc.com geladen, Rezitationen von everyayah.com.</div>
       <div>Für den Ortsnamen wird dein Standort auf etwa 1 km gerundet an OpenStreetMap (nominatim.openstreetmap.org) geschickt.</div>
-      <div>Für die Moscheesuche wird dein Standort auf etwa 10 Meter genau an Server von OpenStreetMap geschickt (overpass-api.de, overpass.private.coffee, nominatim.openstreetmap.org). Für die Karte werden Kartenbilder deiner Gegend von tile.openstreetmap.org geladen.</div>
+      <div>Für die Moscheesuche wird dein Standort auf etwa 200 Meter gerundet an Server von OpenStreetMap geschickt (overpass-api.de, overpass.private.coffee, nominatim.openstreetmap.org). Für die Karte werden Kartenbilder deiner Gegend von tile.openstreetmap.org geladen.</div>
       <div>Die App liegt bei GitHub Pages (GitHub Inc., USA). Beim Aufruf speichert GitHub technisch nötige Daten wie deine IP-Adresse.</div>
       <div>Die Gebetszeiten werden ohne Internet berechnet.</div>
     </div>`);
