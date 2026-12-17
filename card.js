@@ -1,6 +1,6 @@
 // Tagesvers und Vers-Karten zum Teilen (z. B. WhatsApp- oder Instagram-Status).
 // Die Karte wird hier auf dem Gerät gezeichnet: arabischer Text von Tanzil (CC BY 3.0, unverändert),
-// Lautschrift von Ayat, Hintergrund aus eigenen Farben und einem selbst gezeichneten Sternmuster.
+// Lautschrift von Ayat, Hintergrund wie in der App (Farbverlauf und Ringe), selbst gezeichnet.
 // Keine fremden Bilder, keine Übersetzung auf dem Bild (Lizenz), kein Tracking im Link.
 import * as Q from './quran.js';
 
@@ -17,36 +17,29 @@ export function dailyRef(date = new Date()) {
   return { s, v };
 }
 
+// Farben der Karte; der Hintergrund ist derselbe wie oben auf der Startseite der App (Verlauf + Ringe)
 export const THEMES = [
-  { id: 'night', name: 'Nacht', bg: ['#0f1729', '#1c2847'], ink: '#ffffff', ar: '#f6c27a', soft: 'rgba(240,172,75,.13)' },
-  { id: 'sand', name: 'Sand', bg: ['#f7efe1', '#ead9bb'], ink: '#3b2a12', ar: '#7a4a08', soft: 'rgba(138,85,8,.10)' },
-  { id: 'green', name: 'Grün', bg: ['#0e2a22', '#1d4a3b'], ink: '#f2f7f4', ar: '#e9d28f', soft: 'rgba(233,210,143,.12)' },
-  { id: 'rose', name: 'Abend', bg: ['#2b1630', '#5a2a3f'], ink: '#fff5f2', ar: '#ffd0a8', soft: 'rgba(255,208,168,.12)' }
+  { id: 'black', name: 'Schwarz', bg: ['#000000', '#1f1f22'], ink: '#ffffff', ar: '#f6c27a', ring: 'rgba(240,172,75,' },
+  { id: 'white', name: 'Weiß', bg: ['#f6f3ec', '#ffffff'], ink: '#161a24', ar: '#8a5508', ring: 'rgba(200,132,31,' },
+  { id: 'gold', name: 'Gold', bg: ['#a8701c', '#f3cd78'], ink: '#2a1a03', ar: '#3b2405', ring: 'rgba(255,248,225,' },
+  { id: 'silver', name: 'Silber', bg: ['#9da3ae', '#eef0f3'], ink: '#1b1f27', ar: '#262b36', ring: 'rgba(255,255,255,' }
 ];
 
 const W = 1080, H = 1920; // Format für Status und Story
 const LATIN = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-// Achtzackige Sterne als ruhiges Muster im Hintergrund
-function pattern(ctx, color) {
+// Ringe wie auf der Startseite der App: oben rechts groß, unten links klein
+function rings(ctx, ring, cx, cy, r) {
   ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2;
-  const step = 180;
-  for (let y = -step / 2; y < H + step; y += step) {
-    for (let x = -step / 2; x < W + step; x += step) {
-      const r = 58;
-      for (const rot of [0, Math.PI / 4]) {
-        ctx.beginPath();
-        for (let i = 0; i < 4; i++) {
-          const a = rot + i * Math.PI / 2;
-          ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
-        }
-        ctx.closePath();
-        ctx.stroke();
-      }
-    }
-  }
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = ring + '.35)';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = r * 0.29;
+  ctx.strokeStyle = ring + '.07)';
+  ctx.beginPath(); ctx.arc(cx, cy, r + r * 0.145, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = r * 0.33;
+  ctx.strokeStyle = ring + '.04)';
+  ctx.beginPath(); ctx.arc(cx, cy, r + r * 0.47, 0, Math.PI * 2); ctx.stroke();
   ctx.restore();
 }
 
@@ -64,7 +57,7 @@ function lines(ctx, text, maxW) {
 }
 
 // Zeichnet die Karte und gibt das Canvas zurück
-export async function draw(s, v, themeId = 'night') {
+export async function draw(s, v, themeId = 'black') {
   const th = THEMES.find(t => t.id === themeId) || THEMES[0];
   const [ar, tl] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s)]);
   const su = Q.surah(s);
@@ -72,11 +65,13 @@ export async function draw(s, v, themeId = 'night') {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  const g = ctx.createLinearGradient(0, 0, W * 0.4, H);
-  g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
+  // wie .hero in style.css: radial-gradient(120% 140% at 100% 0%, hell 0%, dunkel 60%)
+  const g = ctx.createRadialGradient(W, 0, 0, W, 0, Math.hypot(W, H) * 0.95);
+  g.addColorStop(0, th.bg[1]); g.addColorStop(0.6, th.bg[0]); g.addColorStop(1, th.bg[0]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  pattern(ctx, th.soft);
+  rings(ctx, th.ring, W - 60, 60, 300);
+  rings(ctx, th.ring, 40, H - 40, 170);
 
   // Arabischer Vers: Schrift so groß wie möglich, höchstens 6 Zeilen
   ctx.textAlign = 'center';
