@@ -1,6 +1,6 @@
 // Offline-Speicher: App-Dateien zuerst aus dem Netz (damit Updates sofort kommen), sonst aus dem Cache.
-const VERSION = 'ayat-v11';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'quran.js', 'audio.js', 'prayer.js', 'mosques.js', 'learn.js', 'ramadan.js', 'path.js', 'translit.js', 'learn-data.js', 'poses.js', 'manifest.webmanifest',
+const VERSION = 'ayat-v12';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'quran.js', 'audio.js', 'prayer.js', 'mosques.js', 'learn.js', 'ramadan.js', 'path.js', 'card.js', 'translit.js', 'learn-data.js', 'poses.js', 'manifest.webmanifest',
   'data/surahs.json', 'data/quran-uthmani.txt', 'data/languages.json', 'fonts/amiri-quran-arabic.woff2', 'vendor/adhan.esm.min.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

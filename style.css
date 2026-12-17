@@ -290,3 +290,17 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .pv-act .pill-btn { margin: 0; flex: 1; }
 .pv-tick { flex: 1; border: 1.5px solid var(--line); background: transparent; color: var(--ink); border-radius: 99px; font-weight: 650; font-size: 15px; padding: 9px 12px; }
 .pv-tick.on { background: var(--good); border-color: var(--good); color: #fff; }
+
+/* Vers des Tages */
+.daily-ar { font-family: "Amiri Quran", serif; font-size: 26px; line-height: 2; direction: rtl; text-align: right; color: var(--accent-ink); }
+.daily-act { display: flex; gap: 8px; margin-top: 12px; }
+.daily-act .pill-btn { margin: 0; flex: 1; justify-content: center; }
+
+/* Vers als Bild */
+.card-prev { display: grid; place-items: center; min-height: 300px; }
+.card-prev img { width: min(62vw, 300px); aspect-ratio: 9 / 16; border-radius: 18px; box-shadow: var(--shadow); display: block; }
+.card-prev.busy img { opacity: .5; }
+.theme-row { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+.theme-dot { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; padding: 0; }
+.theme-dot span { width: 12px; height: 12px; border-radius: 50%; }
+.theme-dot.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

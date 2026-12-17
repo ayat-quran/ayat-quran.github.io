@@ -5,6 +5,7 @@ import * as M from './mosques.js';
 import * as LR from './learn.js';
 import * as RM from './ramadan.js';
 import * as PT from './path.js';
+import * as CD from './card.js';
 import { POSES } from './poses.js';
 
 const { settings, save } = Q;
@@ -108,6 +109,8 @@ function renderHome() {
           <div class="ar">سُورَةُ ٱلْفَاتِحَةِ</div>
           <button class="pill-btn" data-go="#/s/1">${I.book} Jetzt lesen</button>
         </div>`}
+      <div class="section-h">Vers des Tages</div>
+      <div class="card daily" id="daily"><div class="small muted">Lädt …</div></div>
       ${settings.bookmarks.length ? `
         <div class="section-h">Lesezeichen</div>
         <div class="list">${settings.bookmarks.slice(0, 5).map(b => {
@@ -128,6 +131,7 @@ function renderHome() {
     const ref = Q.parseRef(input.value);
     if (ref) { input.blur(); go(`#/s/${ref.s}/${ref.v}`); }
   });
+  fillDaily();
 }
 
 function fillList() {
@@ -244,6 +248,77 @@ function toggleMark(s, v, btn) {
   save();
   if (btn) { btn.classList.toggle('on', i < 0); btn.innerHTML = i < 0 ? I.markOn : I.mark; }
   toast(i < 0 ? 'Lesezeichen gesetzt' : 'Lesezeichen entfernt');
+}
+
+// Tagesvers auf der Startseite füllen
+async function fillDaily() {
+  const box = document.getElementById('daily');
+  if (!box) return;
+  const { s, v } = CD.dailyRef();
+  const info = Q.editionInfo(settings.edition);
+  try {
+    const [ar, tl, tr] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s), info ? Q.chapter(settings.edition, s).catch(() => null) : null]);
+    if (!box.isConnected) return;
+    box.innerHTML = `
+      <div class="daily-ar" lang="ar">${h(ar[v - 1])}</div>
+      <div class="say-la">${h(tl[v - 1])}</div>
+      ${tr ? `<div class="say-tl" dir="${info?.d === 'rtl' ? 'rtl' : 'ltr'}">${h(tr[v - 1])}</div>` : ''}
+      <div class="small muted" style="margin-top:6px">${h(Q.surah(s).name)} ${s}:${v}</div>
+      <div class="daily-act">
+        <button class="pill-btn" data-card="${s}|${v}">Als Bild teilen</button>
+        <button class="pill-btn ghost" data-go="#/s/${s}/${v}">${I.book} Lesen</button>
+      </div>`;
+  } catch {
+    if (box.isConnected) box.innerHTML = '<div class="small muted">Offline – der Vers des Tages braucht einmal Internet.</div>';
+  }
+}
+
+// Vers als Bildkarte: Vorschau, Farbe wählen, teilen
+async function cardSheet(s, v) {
+  let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'night';
+  openSheet('Vers als Bild', `
+    <div class="card-prev"><div class="loading">Bild wird erstellt …</div></div>
+    <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-theme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="Farbe ${h(t.name)}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
+    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-card-share>Teilen</button>
+    <p class="hint">Das Bild zeigt den arabischen Vers und die Lautschrift. Es passt genau in einen WhatsApp- oder Instagram-Status.</p>`, async sheet => {
+    let canvas = null;
+    const prev = sheet.querySelector('.card-prev');
+    const paint = async () => {
+      prev.classList.add('busy');
+      try {
+        canvas = await CD.draw(s, v, theme);
+        if (!sheet.isConnected) return;
+        prev.innerHTML = `<img alt="Vorschau der Vers-Karte ${s}:${v}" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
+      } catch {
+        prev.innerHTML = '<div class="small muted">Offline – das Bild braucht den Vers einmal aus dem Internet.</div>';
+      }
+      prev.classList.remove('busy');
+    };
+    sheet.addEventListener('click', async e => {
+      const t = e.target.closest('[data-theme]');
+      if (t) {
+        theme = t.dataset.theme;
+        settings.cardTheme = theme;
+        save();
+        sheet.querySelectorAll('.theme-dot').forEach(b => b.classList.toggle('on', b === t));
+        return paint();
+      }
+      if (e.target.closest('[data-card-share]') && canvas) {
+        const r = await CD.share(canvas, s, v);
+        if (r === 'downloaded') toast('Bild gespeichert');
+        if (r === 'failed') toast('Teilen nicht möglich');
+      }
+    });
+    paint();
+  });
+}
+
+function shareChoice(s, v) {
+  openSheet(`Vers ${s}:${v} teilen`, `
+    <div class="list">
+      <button class="set" data-card="${s}|${v}"><div class="grow">Als Bild<div class="small muted">Schöne Karte für den Status</div></div></button>
+      <button class="set" data-share-text="${s}|${v}"><div class="grow">Als Text<div class="small muted">Arabisch, Lautschrift und Übersetzung</div></div></button>
+    </div>`);
 }
 
 async function shareVerse(s, v) {
@@ -757,7 +832,9 @@ document.addEventListener('click', async e => {
   if (d.learnPlay) { const n = +d.learnPlay; return A.state.s === n ? A.toggle() : A.play(n, 1); }
   if (d.play) return A.play(route.s, +d.play);
   if (d.mark) return toggleMark(route.s, +d.mark, b);
-  if (d.share) return shareVerse(route.s, +d.share);
+  if (d.share) return shareChoice(route.s, +d.share);
+  if (d.card) { const [cs, cv] = d.card.split('|').map(Number); closeSheet(); return cardSheet(cs, cv); }
+  if (d.shareText) { const [cs, cv] = d.shareText.split('|').map(Number); closeSheet(); return shareVerse(cs, cv); }
   if (d.listen) { const n = +d.listen; return A.state.s === n ? A.toggle() : A.play(n, 1); }
   if (d.rep) return A.setRepeat(d.rep);
   if (d.pl) return ({ prev: A.prev, next: A.next, toggle: A.toggle, stop: A.stop })[d.pl]();
