@@ -1,6 +1,6 @@
 // Tagesvers und Vers-Karten zum Teilen (z. B. WhatsApp- oder Instagram-Status).
 // Die Karte wird hier auf dem Gerät gezeichnet: arabischer Text von Tanzil (CC BY 3.0, unverändert),
-// Lautschrift von Ayat, Hintergrund wie in der App (Farbverlauf und Ringe), selbst gezeichnet.
+// Lautschrift von Ayat, Gestaltung wie das App-Icon (Verlauf und dunkler Bogen), selbst gezeichnet.
 // Keine fremden Bilder, keine Übersetzung auf dem Bild (Lizenz), kein Tracking im Link.
 import * as Q from './quran.js';
 
@@ -17,30 +17,31 @@ export function dailyRef(date = new Date()) {
   return { s, v };
 }
 
-// Farben der Karte; der Hintergrund ist derselbe wie oben auf der Startseite der App (Verlauf + Ringe)
+// Gestaltung wie das App-Icon: Hintergrund im Verlauf, darauf der dunkelblaue Bogen mit goldener Schrift.
+// Die Farbe bestimmt nur den Hintergrund um den Bogen; ar = Farbe des Punkts in der Auswahl.
 export const THEMES = [
-  { id: 'black', name: 'Schwarz', bg: ['#000000', '#1f1f22'], ink: '#ffffff', ar: '#f6c27a', ring: 'rgba(240,172,75,' },
-  { id: 'white', name: 'Weiß', bg: ['#f6f3ec', '#ffffff'], ink: '#161a24', ar: '#8a5508', ring: 'rgba(200,132,31,' },
-  { id: 'gold', name: 'Gold', bg: ['#a8701c', '#f3cd78'], ink: '#2a1a03', ar: '#3b2405', ring: 'rgba(255,248,225,' },
-  { id: 'silver', name: 'Silber', bg: ['#9da3ae', '#eef0f3'], ink: '#1b1f27', ar: '#262b36', ring: 'rgba(255,255,255,' }
+  { id: 'gold', name: 'Gold', bg: ['#f0ac4b', '#c8741f'], ink: '#2a1a03', ar: '#0f1729' },
+  { id: 'white', name: 'Weiß', bg: ['#ffffff', '#ece6d8'], ink: '#161a24', ar: '#0f1729' },
+  { id: 'black', name: 'Schwarz', bg: ['#26262a', '#000000'], ink: '#f6c27a', ar: '#f0ac4b', outline: true },
+  { id: 'silver', name: 'Silber', bg: ['#f2f4f7', '#a4aab5'], ink: '#1b1f27', ar: '#0f1729' }
 ];
+const ARCH = '#0f1729', GOLD = '#f0ac4b', LIGHT = '#f3e6cf';
 
 const W = 1080, H = 1920; // Format für Status und Story
 const LATIN = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
-// Ringe wie auf der Startseite der App: oben rechts groß, unten links klein
-function rings(ctx, ring, cx, cy, r) {
-  ctx.save();
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = ring + '.35)';
-  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = r * 0.29;
-  ctx.strokeStyle = ring + '.07)';
-  ctx.beginPath(); ctx.arc(cx, cy, r + r * 0.145, 0, Math.PI * 2); ctx.stroke();
-  ctx.lineWidth = r * 0.33;
-  ctx.strokeStyle = ring + '.04)';
-  ctx.beginPath(); ctx.arc(cx, cy, r + r * 0.47, 0, Math.PI * 2); ctx.stroke();
-  ctx.restore();
+// Bogen wie im Icon (Pfad "M156 420V260c0-64 56-100 100-146 44 46 100 82 100 146v160z", hochskaliert)
+const A = { l: 110, r: 970, bottom: 1600, side: 640, top: 210 };
+function arch(ctx) {
+  const hw = (A.r - A.l) / 2, mid = A.l + hw, ch = A.side - A.top;
+  const sx = hw / 100, sy = ch / 146;
+  ctx.beginPath();
+  ctx.moveTo(A.l, A.bottom);
+  ctx.lineTo(A.l, A.side);
+  ctx.bezierCurveTo(A.l, A.side - 64 * sy, A.l + 56 * sx, A.side - 100 * sy, mid, A.top);
+  ctx.bezierCurveTo(mid + 44 * sx, A.top + 46 * sy, A.r, A.top + 82 * sy, A.r, A.side);
+  ctx.lineTo(A.r, A.bottom);
+  ctx.closePath();
 }
 
 // Text in Zeilen aufteilen, die höchstens maxW breit sind
@@ -57,7 +58,7 @@ function lines(ctx, text, maxW) {
 }
 
 // Zeichnet die Karte und gibt das Canvas zurück
-export async function draw(s, v, themeId = 'black') {
+export async function draw(s, v, themeId = 'gold') {
   const th = THEMES.find(t => t.id === themeId) || THEMES[0];
   const [ar, tl] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s)]);
   const su = Q.surah(s);
@@ -65,77 +66,88 @@ export async function draw(s, v, themeId = 'black') {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
-  // wie .hero in style.css: radial-gradient(120% 140% at 100% 0%, hell 0%, dunkel 60%)
-  const g = ctx.createRadialGradient(W, 0, 0, W, 0, Math.hypot(W, H) * 0.95);
-  g.addColorStop(0, th.bg[1]); g.addColorStop(0.6, th.bg[0]); g.addColorStop(1, th.bg[0]);
+  // Hintergrund: diagonaler Verlauf wie im Icon
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  rings(ctx, th.ring, W - 60, 60, 300);
-  rings(ctx, th.ring, 40, H - 40, 170);
 
-  // Arabischer Vers: Schrift so groß wie möglich, höchstens 6 Zeilen
+  // der Bogen mit leichtem Schatten
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,.28)';
+  ctx.shadowBlur = 50;
+  ctx.shadowOffsetY = 18;
+  arch(ctx);
+  ctx.fillStyle = ARCH;
+  ctx.fill();
+  ctx.restore();
+  if (th.outline) { arch(ctx); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(240,172,75,.7)'; ctx.stroke(); }
+
+  // Arabischer Vers: so groß wie möglich, höchstens 6 Zeilen, innerhalb des Bogens
+  const maxW = A.r - A.l - 130;
   ctx.textAlign = 'center';
-  ctx.direction = 'rtl';
-  let size = 92, arLines;
-  do {
-    ctx.font = `${size}px "Amiri Quran"`;
-    arLines = lines(ctx, `${ar[v - 1]}\u00a0﴿${Q.arNum(v)}﴾`, W - 160);
-    size -= 4;
-  } while (arLines.length > 6 && size > 48);
-  size += 4;
-  const arLH = size * 1.95;
-
+  ctx.textBaseline = 'middle';
   ctx.direction = 'ltr';
-  ctx.font = `italic 44px ${LATIN}`;
-  const laLines = lines(ctx, tl[v - 1], W - 200);
-  const laLH = 62;
-
-  const block = arLines.length * arLH + 70 + laLines.length * laLH;
-  let y = (H - block) / 2 - 40;
+  ctx.font = `italic 42px ${LATIN}`;
+  let laLines = lines(ctx, tl[v - 1], maxW - 20);
+  const laLH = 60;
+  // Platz im Bogen: vom Beginn der Rundung bis kurz vor die Unterkante
+  const top = A.side - 120, room = A.bottom - 50 - top;
+  let size = 88, arLines, arLH, block;
+  for (;;) {
+    ctx.direction = 'rtl';
+    ctx.font = `${size}px "Amiri Quran"`;
+    arLines = lines(ctx, `${ar[v - 1]}\u00a0﴿${Q.arNum(v)}﴾`, maxW);
+    arLH = size * 1.95;
+    block = arLines.length * arLH + (laLines.length ? 70 + laLines.length * laLH : 0) + 60 + 110;
+    if ((arLines.length <= 6 || size <= 56) && block <= room) break;
+    // sehr lange Verse: erst kleinere Schrift, dann ohne Lautschrift
+    if (size <= 34) { if (!laLines.length) break; laLines = []; size = 60; continue; }
+    size -= 2;
+  }
+  let y = top + Math.max(0, (room - block) / 2 + 60 * Math.min(1, (room - block) / 400));
 
   ctx.direction = 'rtl';
   ctx.font = `${size}px "Amiri Quran"`;
-  ctx.fillStyle = th.ar;
-  ctx.textBaseline = 'middle';
+  ctx.fillStyle = GOLD;
   for (const l of arLines) { ctx.fillText(l, W / 2, y + arLH / 2); y += arLH; }
 
-  // feine Trennlinie
-  y += 35;
-  ctx.fillStyle = th.ar;
-  ctx.globalAlpha = 0.5;
-  ctx.fillRect(W / 2 - 60, y - 2, 120, 3);
-  ctx.globalAlpha = 1;
-  y += 35;
+  if (laLines.length) {
+    y += 35;
+    ctx.fillStyle = GOLD;
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(W / 2 - 60, y - 2, 120, 3);
+    ctx.globalAlpha = 1;
+    y += 35;
+  }
 
   ctx.direction = 'ltr';
-  ctx.font = `italic 44px ${LATIN}`;
-  ctx.fillStyle = th.ink;
-  ctx.globalAlpha = 0.9;
+  ctx.font = `italic 42px ${LATIN}`;
+  ctx.fillStyle = LIGHT;
   for (const l of laLines) { ctx.fillText(l, W / 2, y + laLH / 2); y += laLH; }
-  ctx.globalAlpha = 1;
 
-  // Quelle des Verses
+  // Stelle im Quran
   y += 60;
-  ctx.font = `600 40px ${LATIN}`;
-  ctx.fillStyle = th.ink;
+  ctx.font = `600 38px ${LATIN}`;
+  ctx.fillStyle = '#ffffff';
   ctx.fillText(`${su.name} · ${s}:${v}`, W / 2, y);
   ctx.direction = 'rtl';
-  ctx.font = `48px "Amiri Quran"`;
-  ctx.fillStyle = th.ar;
-  ctx.fillText(su.ar, W / 2, y + 70);
+  ctx.font = `46px "Amiri Quran"`;
+  ctx.fillStyle = GOLD;
+  ctx.fillText(su.ar, W / 2, y + 66);
 
-  // Fußzeile: App und Herkunft des Textes (Tanzil verlangt die Quellenangabe)
+  // Fußzeile unter dem Bogen: App und Herkunft des Textes (Tanzil verlangt die Quellenangabe)
   ctx.direction = 'ltr';
   ctx.fillStyle = th.ink;
-  ctx.globalAlpha = 0.85;
-  ctx.font = `700 40px ${LATIN}`;
-  ctx.fillText('Ayat', W / 2, H - 170);
-  ctx.globalAlpha = 0.6;
+  ctx.font = `700 42px ${LATIN}`;
+  ctx.fillText('Ayat', W / 2, A.bottom + 95);
+  ctx.globalAlpha = 0.75;
   ctx.font = `30px ${LATIN}`;
-  ctx.fillText('ayat-quran.github.io', W / 2, H - 120);
+  ctx.fillText('ayat-quran.github.io', W / 2, A.bottom + 145);
   ctx.font = `24px ${LATIN}`;
-  ctx.fillText('Arabischer Text: tanzil.net', W / 2, H - 76);
+  ctx.fillText('Arabischer Text: tanzil.net', W / 2, A.bottom + 190);
   ctx.globalAlpha = 1;
+  c.fit = { size, block, room };
   return c;
 }
 

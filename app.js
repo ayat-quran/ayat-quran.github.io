@@ -275,7 +275,7 @@ async function fillDaily() {
 
 // Vers als Bildkarte: Vorschau, Farbe wählen, teilen
 async function cardSheet(s, v) {
-  let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'black';
+  let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'gold';
   openSheet('Vers als Bild', `
     <div class="card-prev"><div class="loading">Bild wird erstellt …</div></div>
     <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-theme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="Farbe ${h(t.name)}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
