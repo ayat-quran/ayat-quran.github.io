@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 jobs:
   build:
@@ -23,6 +24,7 @@ jobs:
       - run: pip install duckdb==2.0.1
       - run: python tools/build-mosques.py
       - name: Änderungen hochladen
+        id: push
         run: |
           git config user.name "Ayat"
           git config user.email "noreply@users.noreply.github.com"
@@ -30,3 +32,10 @@ jobs:
           if git diff --cached --quiet; then echo "Keine Änderungen"; exit 0; fi
           git commit -m "Moschee-Daten aktualisiert"
           git push
+          echo "changed=1" >> "$GITHUB_OUTPUT"
+      # Pushes mit dem Action-Token starten die Pages-Veröffentlichung nicht immer von selbst
+      - name: Webseite neu veröffentlichen
+        if: steps.push.outputs.changed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
