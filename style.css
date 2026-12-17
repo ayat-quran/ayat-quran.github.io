@@ -14,6 +14,8 @@
   --accent: #c8841f;
   --accent-ink: #8a5508;
   --accent-soft: rgba(200, 132, 31, .13);
+  --hi: #f6c27a;            /* Akzent auf dunklen Flächen (Kopfkarte, Player) */
+  --hi-rgb: 240, 172, 75;
   --night: #0f1729;
   --night-2: #1c2847;
   --good: #2f8f5b;
@@ -21,21 +23,31 @@
   --ar-size: 30px;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b1120;
-    --card: #141c2f;
-    --ink: #eef0f5;
-    --muted: #8d94a8;
-    --line: rgba(255, 255, 255, .08);
-    --accent: #f0ac4b;
-    --accent-ink: #f6c27a;
-    --accent-soft: rgba(240, 172, 75, .14);
-    --shadow: none;
-  }
+/* Dunkler Modus: theme.js setzt data-mode am <html> (System, Hell, Dunkel oder nach Zeit) */
+:root[data-mode="dark"] {
+  --bg: #0b1120;
+  --card: #141c2f;
+  --ink: #eef0f5;
+  --muted: #8d94a8;
+  --line: rgba(255, 255, 255, .08);
+  --accent: #f0ac4b;
+  --accent-ink: #f6c27a;
+  --accent-soft: rgba(240, 172, 75, .14);
+  --shadow: none;
+  color-scheme: dark;
 }
+
+/* Akzentfarben (Gold ist Standard) */
+:root[data-accent="green"] { --accent: #2f9e6e; --accent-ink: #1d6b47; --accent-soft: rgba(47, 158, 110, .13); --hi: #7fdcad; --hi-rgb: 76, 195, 138; }
+:root[data-accent="blue"] { --accent: #3b82c4; --accent-ink: #1f5a94; --accent-soft: rgba(59, 130, 196, .13); --hi: #8cc4f5; --hi-rgb: 90, 167, 234; }
+:root[data-accent="rose"] { --accent: #c8607a; --accent-ink: #9b3b55; --accent-soft: rgba(200, 96, 122, .13); --hi: #f3b1c2; --hi-rgb: 233, 138, 162; }
+:root[data-accent="silver"] { --accent: #8a929e; --accent-ink: #4d5562; --accent-soft: rgba(138, 146, 158, .16); --hi: #d9dee6; --hi-rgb: 184, 191, 202; }
+:root[data-mode="dark"][data-accent="green"] { --accent: #4cc38a; --accent-ink: #7fdcad; --accent-soft: rgba(76, 195, 138, .14); }
+:root[data-mode="dark"][data-accent="blue"] { --accent: #5aa7ea; --accent-ink: #8cc4f5; --accent-soft: rgba(90, 167, 234, .14); }
+:root[data-mode="dark"][data-accent="rose"] { --accent: #e98aa2; --accent-ink: #f3b1c2; --accent-soft: rgba(233, 138, 162, .14); }
+:root[data-mode="dark"][data-accent="silver"] { --accent: #b8bfca; --accent-ink: #d9dee6; --accent-soft: rgba(184, 191, 202, .14); }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); touch-action: pan-y; overflow-x: hidden; -webkit-text-size-adjust: 100%; }
@@ -59,10 +71,10 @@ a { color: var(--accent-ink); }
 
 /* Hero */
 .hero { background: radial-gradient(120% 140% at 100% 0%, var(--night-2) 0%, var(--night) 60%); color: #fff; border-radius: 26px; padding: 20px; position: relative; overflow: hidden; box-shadow: var(--shadow); }
-.hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; border: 1px solid rgba(240, 172, 75, .25); box-shadow: 0 0 0 26px rgba(240, 172, 75, .05), 0 0 0 56px rgba(240, 172, 75, .03); pointer-events: none; }
+.hero::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; border: 1px solid rgba(var(--hi-rgb), .25); box-shadow: 0 0 0 26px rgba(var(--hi-rgb), .05), 0 0 0 56px rgba(var(--hi-rgb), .03); pointer-events: none; }
 .hero .label { font-size: 13px; opacity: .75; text-transform: uppercase; letter-spacing: .08em; }
 .hero .big { font-size: 30px; font-weight: 750; letter-spacing: -.01em; margin: 4px 0 2px; }
-.hero .ar { font-family: "Amiri Quran", serif; font-size: 26px; color: #f6c27a; direction: rtl; }
+.hero .ar { font-family: "Amiri Quran", serif; font-size: 26px; color: var(--hi); direction: rtl; }
 .hero .meta { font-size: 14px; opacity: .8; }
 .hero button.pill-btn { margin-top: 14px; }
 .pill-btn { border: 0; border-radius: 99px; padding: 10px 16px; font-weight: 650; font-size: 15px; background: var(--accent); color: #1b1203; display: inline-flex; align-items: center; gap: 8px; }
@@ -132,7 +144,7 @@ a { color: var(--accent-ink); }
 .mini .grow span { font-size: 12px; opacity: .7; }
 .mini button { width: 38px; height: 38px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .1); color: #fff; display: grid; place-items: center; flex: none; }
 .mini button.main { background: var(--accent); color: #1b1203; }
-.mini button.on { background: rgba(240, 172, 75, .35); }
+.mini button.on { background: rgba(var(--hi-rgb), .35); }
 .mini button svg { width: 18px; height: 18px; }
 .mini .prog { position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; background: rgba(255, 255, 255, .12); border-radius: 2px; overflow: hidden; }
 .mini { position: relative; }
@@ -245,7 +257,7 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 /* App teilen */
 .share-card { background: linear-gradient(150deg, #16213b, #0f1729); color: #f4ead8; border-radius: 24px; padding: 20px 18px 18px; box-shadow: var(--shadow); text-align: center; margin-top: 6px; }
 .share-card .hadith-ar { font-family: "Amiri Quran", "Geeza Pro", serif; font-size: 26px; line-height: 1.9; direction: rtl; }
-.share-card .hadith-la { font-style: italic; color: #f0ac4b; font-size: 15px; margin-top: 4px; }
+.share-card .hadith-la { font-style: italic; color: var(--hi); font-size: 15px; margin-top: 4px; }
 .share-card .hadith-tl { font-size: 16px; line-height: 1.45; margin-top: 8px; }
 .share-card .hadith-src { font-size: 12.5px; opacity: .65; margin: 6px 0 14px; }
 
@@ -303,4 +315,7 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .theme-row { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
 .theme-dot { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; padding: 0; }
 .theme-dot span { width: 12px; height: 12px; border-radius: 50%; }
+.time-row { display: flex; gap: 12px; margin-top: 10px; }
+.time-row label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.time-row input { font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .theme-dot.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

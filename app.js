@@ -6,6 +6,7 @@ import * as LR from './learn.js';
 import * as RM from './ramadan.js';
 import * as PT from './path.js';
 import * as CD from './card.js';
+import * as TH from './theme.js';
 import { POSES } from './poses.js';
 
 const { settings, save } = Q;
@@ -349,7 +350,7 @@ function renderListen() {
         <div class="meta">${cur ? (st.basmala ? 'Basmala' : `Vers ${st.v} von ${cur.verses}`) + ' · ' : ''}${h(rec)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="pill-btn" data-act="pick-reciter">${I.head} Rezitator</button>
-          ${cur ? `<button class="pill-btn ghost" style="color:#f6c27a" data-go="#/s/${st.s}/${st.v || 1}">${I.book} Mitlesen</button>` : ''}
+          ${cur ? `<button class="pill-btn ghost" style="color:var(--hi)" data-go="#/s/${st.s}/${st.v || 1}">${I.book} Mitlesen</button>` : ''}
         </div>
       </div>
       <div class="section-h">Wiederholen</div>
@@ -595,6 +596,8 @@ function renderMore() {
         <div class="hadith-src">Sahih Muslim 1893</div>
         <button class="pill-btn" data-act="share-app">${I.share} Ayat teilen</button>
       </div>
+      <div class="section-h">Darstellung</div>
+      <div class="list"><button class="set" data-act="appearance">${I.moon}<div class="grow">Hell, Dunkel &amp; Farbe</div><span class="val">${h(TH.MODES.find(m => m[0] === (settings.themeMode || 'system'))[1])}</span></button></div>
       <div class="section-h">Lesen</div>
       <div class="list">
         <button class="set" data-act="pick-lang">${I.globe}<div class="grow">Sprache der Übersetzung</div><span class="val">${h(ln)}</span></button>
@@ -773,6 +776,41 @@ function aboutSheet() {
     </div>`);
 }
 
+// ---------- Darstellung ----------
+function appearanceSheet() {
+  const mode = settings.themeMode || 'system';
+  const accent = settings.accent || 'gold';
+  const showTimes = mode === 'time' || TH.usesFallback();
+  openSheet('Darstellung', `
+    <div class="section-h" style="margin-top:0">Modus</div>
+    <div class="list">${TH.MODES.map(([id, n, d]) => `<button class="check-row" data-tmode="${id}"><span class="tick">${mode === id ? '✓' : ''}</span><div class="grow"><div>${h(n)}</div><div class="small muted">${h(d)}</div></div></button>`).join('')}</div>
+    ${mode === 'prayer' && settings.loc ? (() => { const t = P.times(); return t ? `<p class="hint">Heute dunkel ab ${fmtTime(t.maghrib)} Uhr (Maghrib) bis ${fmtTime(t.fajr)} Uhr (Fadschr). Die Zeiten folgen deinen Gebetszeiten.</p>` : ''; })() : ''}
+    ${TH.usesFallback() ? '<p class="hint">Für die Gebetszeiten fehlt dein Standort. Bis du ihn im Tab Gebet freigibst, gelten diese Uhrzeiten:</p>' : ''}
+    ${showTimes ? `<div class="time-row">
+      <label>Dunkel ab<input type="time" data-dark="darkFrom" value="${h(settings.darkFrom || '21:00')}"></label>
+      <label>Hell ab<input type="time" data-dark="darkTo" value="${h(settings.darkTo || '06:00')}"></label>
+    </div>` : ''}
+    <div class="section-h">Farbe</div>
+    <div class="theme-row">${TH.ACCENTS.map(([id, n, c]) => `<button class="theme-dot ${accent === id ? 'on' : ''}" data-accent="${id}" aria-label="${h(n)}" style="background:${c}"></button>`).join('')}</div>
+    <p class="hint" style="text-align:center">${h(TH.ACCENTS.find(a => a[0] === accent)[1])} · färbt Knöpfe, Markierungen und Fortschritt</p>`, sheet => {
+    sheet.addEventListener('click', e => {
+      const m = e.target.closest('[data-tmode]');
+      const a = e.target.closest('[data-accent]');
+      if (!m && !a) return;
+      if (m) TH.set('themeMode', m.dataset.tmode);
+      if (a) TH.set('accent', a.dataset.accent);
+      const y = sheet.scrollTop;
+      render(true);
+      appearanceSheet();
+      sheetRoot.querySelector('.sheet').scrollTop = y;
+    });
+    sheet.addEventListener('change', e => {
+      const k = e.target.dataset?.dark;
+      if (k && e.target.value) TH.set(k, e.target.value);
+    });
+  });
+}
+
 // ---------- Sheets ----------
 function openSheet(title, body, onMount) {
   sheetRoot.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${h(title)}"><div class="grip"></div><div class="sheet-head"><h2>${h(title)}</h2><button data-close>Fertig</button></div>${body}</div></div>`;
@@ -846,6 +884,7 @@ document.addEventListener('click', async e => {
     case 'pick-lang': return langSheet();
     case 'pick-reciter': return reciterSheet();
     case 'prayer-settings': return prayerSettingsSheet();
+    case 'appearance': return appearanceSheet();
     case 'locate': return doLocate();
     case 'locate-mosques': mosqueCache = null; return doLocate();
     case 'compass': return startCompass();
@@ -870,6 +909,7 @@ document.addEventListener('change', e => {
 });
 
 // ---------- Start ----------
+TH.start();
 document.documentElement.style.setProperty('--ar-size', settings.arSize + 'px');
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });

@@ -4,8 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Ayat</title>
-  <meta name="theme-color" content="#0f1729" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f6f3ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" id="theme-color" content="#f6f3ec">
+  <script>
+    // Gespeicherte Darstellung sofort setzen, damit beim Start nichts hell aufblitzt (theme.js prüft danach genau)
+    try {
+      var l = JSON.parse(localStorage.getItem('ayat.look') || 'null');
+      var m = (JSON.parse(localStorage.getItem('ayat.settings') || '{}') || {}).themeMode || 'system';
+      var d = (l && m !== 'system') ? l.dark : matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.mode = d ? 'dark' : 'light';
+      document.documentElement.dataset.accent = (l && l.accent) || 'gold';
+      document.getElementById('theme-color').content = d ? '#0b1120' : '#f6f3ec';
+    } catch (e) {}
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
