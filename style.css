@@ -210,3 +210,38 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 
 .empty { text-align: center; padding: 26px 16px; }
 .empty svg { width: 44px; height: 44px; color: var(--accent); }
+
+/* Beten lernen */
+.learn-card { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left; margin-top: 14px; padding: 14px 16px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
+.learn-card .lc-pose { width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
+.learn-card .lc-pose svg { width: 50px; height: 50px; }
+.learn-card .lc-pose { color: var(--ink); }
+.learn-card .grow { flex: 1; min-width: 0; }
+.learn-card b { display: block; font-size: 17px; }
+.learn-card span { font-size: 13px; color: var(--muted); }
+.lang-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; touch-action: pan-x pan-y; }
+.lang-chips::-webkit-scrollbar { display: none; }
+.lang-chips button { flex: none; border: 0; border-radius: 99px; padding: 8px 14px; background: var(--card); color: var(--muted); font-weight: 600; font-size: 14px; box-shadow: var(--shadow); }
+.lang-chips button.on { background: var(--accent); color: #1b1203; }
+.step { background: var(--card); border-radius: 22px; padding: 16px; box-shadow: var(--shadow); margin-bottom: 12px; }
+.step-head { display: flex; align-items: center; gap: 14px; }
+.step-head h3 { margin: 2px 0 0; font-size: 19px; }
+.step-no { font-size: 12px; font-weight: 700; color: var(--accent-ink); }
+.pose-box { width: 84px; height: 84px; flex: none; border-radius: 20px; background: var(--bg); color: var(--ink); display: grid; place-items: center; }
+.pose-box .pose { width: 76px; height: 76px; }
+.step p { margin: 12px 0 0; line-height: 1.5; }
+.step-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.say { background: var(--accent-soft); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }
+.say-tags { display: flex; gap: 6px; margin-bottom: 4px; }
+.tag { font-size: 12px; font-weight: 700; background: var(--accent); color: #1b1203; border-radius: 99px; padding: 2px 9px; }
+.tag.soft { background: var(--card); color: var(--muted); }
+.say-ar { font-family: "Amiri Quran", "Geeza Pro", serif; font-size: calc(var(--ar-size) - 4px); line-height: 2; direction: rtl; text-align: right; }
+.say-la { font-style: italic; color: var(--accent-ink); font-size: 15.5px; margin: 2px 0 4px; }
+.say-tl { font-size: 15px; line-height: 1.5; }
+.say-tl[dir=rtl] { text-align: right; }
+.q-line + .q-line { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 6px; }
+.wudu .w-row { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.wudu .w-row:last-of-type { border-bottom: 0; }
+.wudu .w-ico { font-size: 26px; width: 40px; height: 40px; flex: none; display: grid; place-items: center; background: var(--bg); border-radius: 12px; }
+.wudu .grow { flex: 1; min-width: 0; }
+.wudu .w-t { line-height: 1.5; }

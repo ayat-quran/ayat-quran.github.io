@@ -2,6 +2,8 @@ import * as Q from './quran.js';
 import * as A from './audio.js';
 import * as P from './prayer.js';
 import * as M from './mosques.js';
+import * as LR from './learn.js';
+import { POSES } from './poses.js';
 
 const { settings, save } = Q;
 const app = document.getElementById('app');
@@ -50,6 +52,7 @@ let route = {};
 function parseHash() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 's' && +p[1] >= 1 && +p[1] <= 114) return { tab: 'read', s: +p[1], v: +p[2] || 0 };
+  if (p[0] === 'learn') return { tab: 'prayer', learn: true };
   return { tab: ['read', 'listen', 'prayer', 'mosques', 'more'].includes(p[0]) ? p[0] : 'read' };
 }
 const go = hash => { location.hash = hash; };
@@ -63,6 +66,7 @@ function render() {
   renderTabs();
   if (route.s) return renderReader(route.s, route.v);
   window.scrollTo(0, 0);
+  if (route.learn) return LR.renderLearn(app, null, I.play, I.book);
   ({ read: renderHome, listen: renderListen, prayer: renderPrayer, mosques: renderMosques, more: renderMore })[route.tab]();
 }
 
@@ -324,6 +328,7 @@ function renderPrayer() {
           <button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button>
           <p class="small err" id="loc-err"></p>
         </div>
+        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>
       </main>`;
     return;
   }
@@ -342,6 +347,7 @@ function renderPrayer() {
         <div class="big num" id="countdown">–</div>
         <div class="meta">um ${fmtTime(nx.at)} Uhr</div>
       </div>
+      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>
       <div class="section-h">Heute <button data-act="prayer-settings">${h(method)}</button></div>
       <div class="list times">${P.PRAYERS.map(([k, de, ar]) => `
         <div class="t-row ${nx.key === k && !nx.tomorrow ? 'next' : t[k] < now ? 'past' : ''}">
@@ -700,6 +706,8 @@ document.addEventListener('click', async e => {
   if (!b) return;
   const d = b.dataset;
   if (d.list) { settings.listMode = d.list; save(); return renderHome(); }
+  if (d.learnLang) { LR.setLearnLang(d.learnLang); const y = scrollY; LR.renderLearn(app, d.learnLang, I.play, I.book); return window.scrollTo(0, y); }
+  if (d.learnPlay) { const n = +d.learnPlay; return A.state.s === n ? A.toggle() : A.play(n, 1); }
   if (d.play) return A.play(route.s, +d.play);
   if (d.mark) return toggleMark(route.s, +d.mark, b);
   if (d.share) return shareVerse(route.s, +d.share);
