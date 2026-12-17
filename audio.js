@@ -1,0 +1,96 @@
+// Rezitation: spielt Verse einer Sure nacheinander ab, mit Wiederholen und Sperrbildschirm-Steuerung.
+import { settings, surah, audioUrl, RECITERS } from './quran.js';
+
+const el = new Audio();
+el.preload = 'auto';
+const warm = new Audio();
+warm.preload = 'auto';
+
+export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '' };
+const listeners = new Set();
+export const onChange = fn => listeners.add(fn);
+const emit = () => listeners.forEach(fn => fn(state));
+
+const reciterName = () => (RECITERS.find(r => r[0] === settings.reciter) || RECITERS[0])[1];
+
+function load(s, v, basmala) {
+  Object.assign(state, { s, v, basmala, loading: true, error: '' });
+  el.src = basmala ? audioUrl(settings.reciter, 1, 1) : audioUrl(settings.reciter, s, v);
+  el.play().catch(e => {
+    if (e.name === 'NotAllowedError') { state.playing = false; state.loading = false; emit(); }
+  });
+  const nx = nextOf(s, v, basmala);
+  if (nx) warm.src = audioUrl(settings.reciter, nx.s, nx.v);
+  updateSession();
+  emit();
+}
+
+function nextOf(s, v, basmala) {
+  if (basmala) return { s, v: 1 };
+  if (state.repeat === 'verse') return { s, v };
+  if (v < surah(s).verses) return { s, v: v + 1 };
+  if (state.repeat === 'surah') return { s, v: 1 };
+  return null;
+}
+
+// Basmala vor Vers 1 jeder Sure außer Al-Fatiha (dort ist sie Vers 1) und At-Tauba.
+export function play(s, v = 1) {
+  load(s, v, v === 1 && s !== 1 && s !== 9);
+}
+export function toggle() {
+  if (!state.s) return;
+  if (el.paused) el.play().catch(() => {});
+  else el.pause();
+}
+export function stop() {
+  el.pause();
+  el.removeAttribute('src');
+  el.load();
+  Object.assign(state, { s: 0, v: 0, playing: false, loading: false, basmala: false });
+  emit();
+}
+export function next() {
+  if (!state.s) return;
+  const n = state.basmala ? { s: state.s, v: 1 } : state.v < surah(state.s).verses ? { s: state.s, v: state.v + 1 } : null;
+  if (n) load(n.s, n.v, false);
+}
+export function prev() {
+  if (!state.s) return;
+  if (el.currentTime > 3 || state.v <= 1) { el.currentTime = 0; return; }
+  load(state.s, state.v - 1, false);
+}
+export function setRepeat(mode) { state.repeat = mode; emit(); }
+export function progress() { return el.duration ? el.currentTime / el.duration : 0; }
+
+el.addEventListener('playing', () => { state.playing = true; state.loading = false; emit(); });
+el.addEventListener('pause', () => { state.playing = false; emit(); });
+el.addEventListener('waiting', () => { state.loading = true; emit(); });
+el.addEventListener('ended', () => {
+  const n = nextOf(state.s, state.v, state.basmala);
+  if (n) load(n.s, n.v, false);
+  else { state.playing = false; emit(); }
+});
+el.addEventListener('error', () => {
+  if (!el.getAttribute('src')) return;
+  Object.assign(state, { playing: false, loading: false, error: navigator.onLine ? 'Audio konnte nicht geladen werden.' : 'Kein Internet – Audio braucht eine Verbindung.' });
+  emit();
+});
+
+function updateSession() {
+  if (!('mediaSession' in navigator) || !state.s) return;
+  const su = surah(state.s);
+  navigator.mediaSession.metadata = new MediaMetadata({
+    title: state.basmala ? `${su.name} · Basmala` : `${su.name} · Vers ${state.v}`,
+    artist: reciterName(),
+    album: 'Ayat – Quran',
+    artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }]
+  });
+}
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession;
+  const set = (a, fn) => { try { ms.setActionHandler(a, fn); } catch { /* nicht unterstützt */ } };
+  set('play', () => el.play());
+  set('pause', () => el.pause());
+  set('nexttrack', next);
+  set('previoustrack', prev);
+}

@@ -1,0 +1,741 @@
+import * as Q from './quran.js';
+import * as A from './audio.js';
+import * as P from './prayer.js';
+import * as M from './mosques.js';
+
+const { settings, save } = Q;
+const app = document.getElementById('app');
+const tabsEl = document.getElementById('tabs');
+const playerEl = document.getElementById('player');
+const sheetRoot = document.getElementById('sheet-root');
+
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtTime = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+const I = {
+  book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5z"/><path d="M12 6.5v13"/></svg>',
+  head: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/><path d="M17 3.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6z"/></svg>',
+  mosque: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-1 1.6-4.5 3.2-4.5 6.5h9C16.5 6.2 13 4.6 12 3z"/><path d="M6 21V11.5h12V21"/><path d="M10 21v-3a2 2 0 0 1 4 0v3"/><path d="M3 21V9M3 9l-.8-1.5M3 9l.8-1.5M21 21V9"/><path d="M2 21h20"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg>',
+  right: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>',
+  play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>',
+  nextI: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13a1 1 0 0 0 1.6.8L15 13v5.5h2.5v-13H15V11L6.6 4.7A1 1 0 0 0 5 5.5z"/></svg>',
+  prevI: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 5.5v13a1 1 0 0 1-1.6.8L9 13v5.5H6.5v-13H9V11l8.4-6.3a1 1 0 0 1 1.6.8z"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  repeat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg>',
+  mark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>',
+  markOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12v7.5h14V12"/></svg>',
+  loc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3c-1 1.6-4.5 3.2-4.5 6.5h9C16.5 6.2 13 4.6 12 3zM6 11.5h12V20H6z"/></svg>',
+  text: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7V5h11v2M9.5 5v14M7 19h5M14 12v-1.5h6V12M17 10.5V19M15.5 19h3"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M12 11v6M9.5 14.5 12 17l2.5-2.5"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'
+};
+
+// ---------- Routing (über # in der Adresse, damit Zurück-Wischen funktioniert) ----------
+let route = {};
+function parseHash() {
+  const p = location.hash.replace(/^#\/?/, '').split('/');
+  if (p[0] === 's' && +p[1] >= 1 && +p[1] <= 114) return { tab: 'read', s: +p[1], v: +p[2] || 0 };
+  return { tab: ['read', 'listen', 'prayer', 'mosques', 'more'].includes(p[0]) ? p[0] : 'read' };
+}
+const go = hash => { location.hash = hash; };
+window.addEventListener('hashchange', render);
+
+let cleanup = [];
+function render() {
+  cleanup.forEach(fn => fn());
+  cleanup = [];
+  route = parseHash();
+  renderTabs();
+  if (route.s) return renderReader(route.s, route.v);
+  window.scrollTo(0, 0);
+  ({ read: renderHome, listen: renderListen, prayer: renderPrayer, mosques: renderMosques, more: renderMore })[route.tab]();
+}
+
+function renderTabs() {
+  const t = [['read', I.book, 'Lesen'], ['listen', I.head, 'Hören'], ['prayer', I.moon, 'Gebet'], ['mosques', I.mosque, 'Moscheen'], ['more', I.more, 'Mehr']];
+  tabsEl.innerHTML = t.map(([k, ic, l]) => `<button data-go="#/${k}" class="${route.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('');
+}
+
+// ---------- Lesen: Startseite ----------
+let homeQuery = '';
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ًͯ-ٰٟۖ-ۭ]/g, '').replace(/[\s'`ʿʾ’-]/g, '').replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u');
+
+function renderHome() {
+  const last = settings.last;
+  const ls = last && Q.surah(last.s);
+  app.innerHTML = `
+    <main class="screen">
+      <h1 class="title">Ayat</h1>
+      <p class="sub-title">${h(P.hijri())}</p>
+      ${ls ? `
+        <div class="hero">
+          <div class="label">Weiterlesen</div>
+          <div class="big">${h(ls.name)}</div>
+          <div class="ar">${h(ls.ar)}</div>
+          <div class="meta">Vers ${last.v} von ${ls.verses} · ${h(ls.de)}</div>
+          <button class="pill-btn" data-go="#/s/${last.s}/${last.v}">${I.book} Weiterlesen</button>
+        </div>` : `
+        <div class="hero">
+          <div class="label">Willkommen</div>
+          <div class="big">Beginne mit Al-Fatiha</div>
+          <div class="ar">سُورَةُ ٱلْفَاتِحَةِ</div>
+          <button class="pill-btn" data-go="#/s/1">${I.book} Jetzt lesen</button>
+        </div>`}
+      ${settings.bookmarks.length ? `
+        <div class="section-h">Lesezeichen</div>
+        <div class="list">${settings.bookmarks.slice(0, 5).map(b => {
+          const s = Q.surah(b.s);
+          return `<button class="row" data-go="#/s/${b.s}/${b.v}"><span style="color:var(--accent)">${I.markOn.replace('<svg', '<svg width="20" height="20"')}</span><div class="grow"><div class="name">${h(s.name)} ${b.s}:${b.v}</div><div class="small muted">${h(s.de)}</div></div><span class="chev">${I.right}</span></button>`;
+        }).join('')}</div>
+        ${settings.bookmarks.length > 5 ? '<button class="pill-btn ghost" style="margin-top:10px" data-act="all-marks">Alle Lesezeichen</button>' : ''}` : ''}
+      <div class="section-h">Quran</div>
+      <label class="search">${I.search}<input id="q" type="search" placeholder="Sure suchen oder z. B. 2:255" value="${h(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
+      <div class="seg" style="margin-bottom:12px"><button data-list="surah" class="${settings.listMode !== 'juz' ? 'on' : ''}">Suren</button><button data-list="juz" class="${settings.listMode === 'juz' ? 'on' : ''}">Juz</button></div>
+      <div id="list"></div>
+    </main>`;
+  fillList();
+  const input = document.getElementById('q');
+  input.addEventListener('input', () => { homeQuery = input.value; fillList(); });
+  input.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const ref = Q.parseRef(input.value);
+    if (ref) { input.blur(); go(`#/s/${ref.s}/${ref.v}`); }
+  });
+}
+
+function fillList() {
+  const box = document.getElementById('list');
+  const q = homeQuery.trim();
+  const ref = Q.parseRef(q);
+  let html = '';
+  if (ref) {
+    const s = Q.surah(ref.s);
+    html += `<div class="list" style="margin-bottom:10px"><button class="row" data-go="#/s/${ref.s}/${ref.v}"><div class="badge"><span>${ref.s}</span></div><div class="grow"><div class="name">Gehe zu ${h(s.name)}, Vers ${ref.v}</div><div class="small muted">${h(s.de)}</div></div><span class="chev">${I.right}</span></button></div>`;
+  }
+  if (settings.listMode === 'juz' && !q) {
+    html += '<div class="list">' + Q.juzStarts().map(([s, v], i) => {
+      const su = Q.surah(s);
+      return `<button class="row" data-go="#/s/${s}/${v}"><div class="badge"><span>${i + 1}</span></div><div class="grow"><div class="name">Juz ${i + 1}</div><div class="small muted">beginnt bei ${h(su.name)} ${s}:${v}</div></div><span class="chev">${I.right}</span></button>`;
+    }).join('') + '</div>';
+  } else {
+    const nq = norm(q);
+    const items = Q.surahs().filter(s => !q || ref || String(s.n) === q || norm(s.name).includes(nq) || norm(s.de).includes(nq) || norm(s.en).includes(nq) || norm(s.ar).includes(nq));
+    html += items.length ? '<div class="list">' + items.map(surahRow).join('') + '</div>' : (ref ? '' : '<div class="card empty muted">Keine Sure gefunden.</div>');
+  }
+  box.innerHTML = html;
+}
+
+const surahRow = s => `
+  <button class="row" data-go="#/s/${s.n}">
+    <div class="badge"><span>${s.n}</span></div>
+    <div class="grow"><div class="name">${h(s.name)}</div><div class="small muted">${h(s.de)} · ${s.verses} Verse · ${s.place}</div></div>
+    <div class="ar-name">${h(s.ar.replace(/^سُوْرَةُ\s*/, ''))}</div>
+  </button>`;
+
+// ---------- Leser ----------
+async function renderReader(n, startV) {
+  const s = Q.surah(n);
+  app.innerHTML = `
+    <header class="reader-head">
+      <button class="icon-btn" data-act="back" aria-label="Zurück">${I.back}</button>
+      <div class="t"><b>${h(s.name)}</b><span>${h(s.de)} · ${s.verses} Verse</span></div>
+      <button class="icon-btn" data-act="reader-settings" aria-label="Anzeige">${I.text}</button>
+      <button class="icon-btn ${A.state.s === n && A.state.playing ? 'on' : ''}" id="play-surah" aria-label="Sure abspielen">${A.state.s === n && A.state.playing ? I.pause : I.play}</button>
+    </header>
+    <main class="screen" style="padding-top:0">
+      <div class="surah-banner">
+        <div class="ar">${h(s.ar)}</div>
+        <div class="de">${h(s.name)}</div>
+        <div class="meta">${h(s.de)} · ${s.place} · ${s.verses} Verse · Juz ${s.juz}</div>
+      </div>
+      ${n !== 1 && n !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
+      <div id="verses"><div class="loading">Lade Sure …</div></div>
+    </main>`;
+  const myRoute = location.hash;
+  const ed = settings.edition;
+  const info = Q.editionInfo(ed);
+  let ar, tr, tl;
+  try {
+    [ar, tr, tl] = await Promise.all([
+      Q.chapter(Q.ARABIC, n),
+      settings.showTranslit ? Q.chapter(Q.TRANSLIT, n) : null,
+      settings.showTrans && info ? Q.chapter(ed, n) : null
+    ]);
+  } catch {
+    if (location.hash !== myRoute) return;
+    document.getElementById('verses').innerHTML = `<div class="card empty"><p>Die Sure konnte nicht geladen werden.</p><p class="small muted">${navigator.onLine ? 'Bitte gleich nochmal versuchen.' : 'Kein Internet. Speichere den Quran unter „Mehr → Offline speichern“, dann geht es auch ohne Netz.'}</p><button class="pill-btn" data-act="reload">Nochmal</button></div>`;
+    return;
+  }
+  if (location.hash !== myRoute) return;
+  const marks = new Set(settings.bookmarks.filter(b => b.s === n).map(b => b.v));
+  const dir = info?.d === 'rtl' ? 'rtl' : 'ltr';
+  document.getElementById('verses').innerHTML = ar.map((t, i) => {
+    const v = i + 1;
+    return `
+      <article class="verse ${A.state.s === n && A.state.v === v && !A.state.basmala ? 'active' : ''}" id="v${v}" data-v="${v}">
+        <div class="v-top">
+          <span class="v-no">${n}:${v}</span>
+          <button class="v-act" data-play="${v}" aria-label="Vers ${v} abspielen">${I.play}</button>
+          <button class="v-act ${marks.has(v) ? 'on' : ''}" data-mark="${v}" aria-label="Lesezeichen">${marks.has(v) ? I.markOn : I.mark}</button>
+          <button class="v-act" data-share="${v}" aria-label="Teilen">${I.share}</button>
+        </div>
+        <div class="v-ar" lang="ar">${h(t)} <span class="v-end">﴿${Q.arNum(v)}﴾</span></div>
+        ${tr ? `<div class="v-tr">${h(tr[i])}</div>` : ''}
+        ${tl ? `<div class="v-tl" dir="${dir}">${h(tl[i])}</div>` : ''}
+      </article>`;
+  }).join('') + `
+    <div class="next-surah">
+      ${n > 1 ? `<button class="pill-btn ghost" data-go="#/s/${n - 1}">← ${h(Q.surah(n - 1).name)}</button>` : ''}
+      ${n < 114 ? `<button class="pill-btn ghost" data-go="#/s/${n + 1}">${h(Q.surah(n + 1).name)} →</button>` : ''}
+    </div>
+    ${tl && info ? `<p class="hint" style="text-align:center">Übersetzung: ${h(info.a)} (${h(Q.langName({ c: info.code, l: info.lang }).de)})</p>` : ''}`;
+
+  if (startV > 1) {
+    const el = document.getElementById('v' + startV);
+    if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1600); }
+  } else window.scrollTo(0, 0);
+
+  // Lesestand merken: oberster sichtbarer Vers
+  let timer;
+  const io = new IntersectionObserver(entries => {
+    const vis = entries.filter(e => e.isIntersecting).map(e => +e.target.dataset.v);
+    if (!vis.length) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => { settings.last = { s: n, v: Math.min(...vis) }; save(); }, 600);
+  }, { rootMargin: '-90px 0px -55% 0px' });
+  document.querySelectorAll('.verse').forEach(el => io.observe(el));
+  cleanup.push(() => { io.disconnect(); clearTimeout(timer); });
+  if (!settings.last || settings.last.s !== n) { settings.last = { s: n, v: startV || 1 }; save(); }
+}
+
+function toggleMark(s, v, btn) {
+  const i = settings.bookmarks.findIndex(b => b.s === s && b.v === v);
+  if (i >= 0) settings.bookmarks.splice(i, 1);
+  else settings.bookmarks.unshift({ s, v, t: Date.now() });
+  save();
+  if (btn) { btn.classList.toggle('on', i < 0); btn.innerHTML = i < 0 ? I.markOn : I.mark; }
+  toast(i < 0 ? 'Lesezeichen gesetzt' : 'Lesezeichen entfernt');
+}
+
+async function shareVerse(s, v) {
+  const su = Q.surah(s);
+  const [ar, tr, tl] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s).catch(() => null), Q.editionInfo(settings.edition) ? Q.chapter(settings.edition, s).catch(() => null) : null]);
+  const text = [ar[v - 1], tr?.[v - 1], tl?.[v - 1], `— ${su.name} ${s}:${v}`].filter(Boolean).join('\n\n');
+  if (navigator.share) { try { await navigator.share({ text }); } catch { /* abgebrochen */ } return; }
+  try { await navigator.clipboard.writeText(text); toast('Vers kopiert'); } catch { toast('Teilen nicht möglich'); }
+}
+
+// ---------- Hören ----------
+function renderListen() {
+  const st = A.state;
+  const rec = (Q.RECITERS.find(r => r[0] === settings.reciter) || Q.RECITERS[0])[1];
+  const cur = st.s ? Q.surah(st.s) : null;
+  app.innerHTML = `
+    <main class="screen">
+      <h1 class="title">Hören</h1>
+      <div class="hero">
+        <div class="label">${cur ? (st.playing ? 'Läuft gerade' : 'Pausiert') : 'Rezitation'}</div>
+        <div class="big">${cur ? h(cur.name) : 'Wähle eine Sure'}</div>
+        <div class="meta">${cur ? (st.basmala ? 'Basmala' : `Vers ${st.v} von ${cur.verses}`) + ' · ' : ''}${h(rec)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="pill-btn" data-act="pick-reciter">${I.head} Rezitator</button>
+          ${cur ? `<button class="pill-btn ghost" style="color:#f6c27a" data-go="#/s/${st.s}/${st.v || 1}">${I.book} Mitlesen</button>` : ''}
+        </div>
+      </div>
+      <div class="section-h">Wiederholen</div>
+      <div class="seg" id="rep">
+        <button data-rep="off" class="${st.repeat === 'off' ? 'on' : ''}">Aus</button>
+        <button data-rep="verse" class="${st.repeat === 'verse' ? 'on' : ''}">Vers</button>
+        <button data-rep="surah" class="${st.repeat === 'surah' ? 'on' : ''}">Ganze Sure</button>
+      </div>
+      <div class="section-h">Suren</div>
+      <div class="list">${Q.surahs().map(s => `
+        <button class="row ${st.s === s.n ? 'playing' : ''}" data-listen="${s.n}">
+          <div class="badge"><span>${s.n}</span></div>
+          <div class="grow"><div class="name">${h(s.name)}</div><div class="small muted">${h(s.de)} · ${s.verses} Verse</div></div>
+          <span style="color:var(--accent);width:22px">${st.s === s.n && st.playing ? I.pause : I.play}</span>
+        </button>`).join('')}</div>
+      <p class="hint">Audio braucht Internet. Bei gesperrtem Bildschirm kann iOS die Wiedergabe nach einem Vers anhalten. Dann einfach im Sperrbildschirm auf Play tippen.</p>
+    </main>`;
+}
+
+// ---------- Mini-Player ----------
+function renderPlayer() {
+  const st = A.state;
+  if (!st.s) { playerEl.innerHTML = ''; return; }
+  const s = Q.surah(st.s);
+  playerEl.innerHTML = `
+    <div class="mini">
+      <div class="grow" data-go="#/s/${st.s}/${st.v || 1}"><b>${h(s.name)} · ${st.basmala ? 'Basmala' : 'Vers ' + st.v}</b><span>${st.error ? h(st.error) : st.loading ? 'Lädt …' : h((Q.RECITERS.find(r => r[0] === settings.reciter) || Q.RECITERS[0])[1])}</span></div>
+      <button data-pl="prev" aria-label="Zurück">${I.prevI}</button>
+      <button class="main" data-pl="toggle" aria-label="${st.playing ? 'Pause' : 'Abspielen'}">${st.playing ? I.pause : I.play}</button>
+      <button data-pl="next" aria-label="Weiter">${I.nextI}</button>
+      <button data-pl="stop" aria-label="Schließen">${I.close}</button>
+      <div class="prog"><i id="prog"></i></div>
+    </div>`;
+}
+setInterval(() => { const p = document.getElementById('prog'); if (p) p.style.width = (A.progress() * 100).toFixed(1) + '%'; }, 500);
+
+let lastActive = null;
+A.onChange(st => {
+  renderPlayer();
+  if (route.tab === 'listen' && !route.s) renderListen();
+  const btn = document.getElementById('play-surah');
+  if (btn && route.s) { const on = st.s === route.s && st.playing; btn.classList.toggle('on', on); btn.innerHTML = on ? I.pause : I.play; }
+  if (route.s && route.s === st.s && !st.basmala) {
+    const el = document.getElementById('v' + st.v);
+    if (el && el !== lastActive) {
+      lastActive?.classList.remove('active');
+      el.classList.add('active');
+      lastActive = el;
+      const r = el.getBoundingClientRect();
+      if (r.top < 80 || r.bottom > innerHeight - 160) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+});
+
+// ---------- Gebet ----------
+let heading = null;
+function renderPrayer() {
+  const loc = settings.loc;
+  if (!loc) {
+    app.innerHTML = `
+      <main class="screen">
+        <h1 class="title">Gebet</h1>
+        <div class="card empty">
+          ${I.moon}
+          <h2>Gebetszeiten &amp; Qibla</h2>
+          <p class="muted">Für die Gebetszeiten und die Richtung nach Mekka braucht die App einmal deinen Standort. Die Zeiten werden danach direkt auf dem iPhone berechnet, auch ohne Internet.</p>
+          <button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button>
+          <p class="small err" id="loc-err"></p>
+        </div>
+      </main>`;
+    return;
+  }
+  const now = new Date();
+  const t = P.times(now);
+  const nx = P.nextPrayer(now);
+  const q = P.qibla();
+  const method = (P.METHODS.find(m => m[0] === settings.method) || P.METHODS[0])[1];
+  app.innerHTML = `
+    <main class="screen">
+      <h1 class="title">Gebet</h1>
+      <p class="sub-title">${h(loc.name || `${loc.lat}, ${loc.lng}`)} · ${h(P.hijri(now))}</p>
+      <div class="hero prayer-hero">
+        <div class="label">Nächstes Gebet${nx.tomorrow ? ' (morgen)' : ''}</div>
+        <div class="big" style="font-size:28px">${h(nx.de)} <span class="ar" style="font-size:24px">${nx.ar}</span></div>
+        <div class="big num" id="countdown">–</div>
+        <div class="meta">um ${fmtTime(nx.at)} Uhr</div>
+      </div>
+      <div class="section-h">Heute <button data-act="prayer-settings">${h(method)}</button></div>
+      <div class="list times">${P.PRAYERS.map(([k, de, ar]) => `
+        <div class="t-row ${nx.key === k && !nx.tomorrow ? 'next' : t[k] < now ? 'past' : ''}">
+          <span class="dot"></span>
+          <div class="n">${de}<small>${ar}</small></div>
+          <div class="v">${fmtTime(t[k])}</div>
+        </div>`).join('')}</div>
+      <div class="section-h">Qibla</div>
+      <div class="card">
+        <div class="compass-wrap">
+          <div class="compass" id="compass">
+            <div class="dial" id="dial">${['N', 'O', 'S', 'W'].map((d, i) => `<span style="transform:rotate(${i * 90}deg)">${d}</span>`).join('')}</div>
+            <div class="needle" id="needle" style="transform:rotate(${q}deg)">
+              <svg viewBox="0 0 48 110"><path d="M24 0 40 34H30v62H18V34H8z" fill="var(--accent)"/><rect x="14" y="40" width="20" height="16" rx="2" fill="#111" transform="translate(0 0)"/><path d="M14 44h20" stroke="#c8a24a" stroke-width="2"/></svg>
+            </div>
+            <div class="center"></div>
+          </div>
+        </div>
+        <div class="qibla-info">
+          <b class="num">${Math.round(q)}°</b> <span class="muted">von Norden</span>
+          <div class="small muted" id="compass-hint">Tippe auf „Kompass starten“ und halte das iPhone flach.</div>
+          <button class="pill-btn" style="margin-top:12px" data-act="compass">Kompass starten</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="pill-btn ghost" data-act="locate">${I.loc} Standort aktualisieren</button>
+      </div>
+      <p class="small err" id="loc-err"></p>
+      <p class="hint">Die Zeiten werden nach der Methode „${h(method)}“ berechnet. Weicht deine Moschee ab, stelle oben rechts eine andere Methode ein.</p>
+    </main>`;
+  const tick = () => {
+    const cd = document.getElementById('countdown');
+    if (!cd) return;
+    const ms = nx.at - Date.now();
+    if (ms <= 0) return render();
+    const hh = Math.floor(ms / 3600000), mm = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60;
+    cd.textContent = `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+  };
+  tick();
+  const iv = setInterval(tick, 1000);
+  cleanup.push(() => clearInterval(iv));
+  if (compassOn) attachCompass();
+}
+
+let compassOn = false;
+function onOrient(e) {
+  let hd = null;
+  if (typeof e.webkitCompassHeading === 'number') hd = e.webkitCompassHeading;
+  else if (e.absolute && typeof e.alpha === 'number') hd = 360 - e.alpha;
+  if (hd === null) return;
+  heading = hd;
+  const q = P.qibla();
+  const dial = document.getElementById('dial');
+  if (!dial) return;
+  dial.style.transform = `rotate(${-hd}deg)`;
+  document.getElementById('needle').style.transform = `rotate(${q - hd}deg)`;
+  const diff = Math.abs(((q - hd + 540) % 360) - 180);
+  document.getElementById('compass').classList.toggle('aligned', diff < 5);
+  document.getElementById('compass-hint').textContent = diff < 5 ? 'Du schaust Richtung Qibla ✓' : `Dreh dich ${Math.round(diff)}° ${((q - hd + 360) % 360) < 180 ? 'nach rechts' : 'nach links'}.`;
+}
+function attachCompass() {
+  const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
+  window.addEventListener(ev, onOrient);
+  cleanup.push(() => window.removeEventListener(ev, onOrient));
+}
+async function startCompass() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      const r = await DeviceOrientationEvent.requestPermission();
+      if (r !== 'granted') return toast('Kompass nicht erlaubt');
+    }
+  } catch { return toast('Kompass nicht verfügbar'); }
+  compassOn = true;
+  attachCompass();
+  setTimeout(() => { if (heading === null) { const el = document.getElementById('compass-hint'); if (el) el.textContent = 'Kein Kompass gefunden. Auf dem iPhone funktioniert er, am Computer nicht.'; } }, 2500);
+}
+
+// ---------- Moscheen ----------
+let mosqueCache = null;
+let leafletP = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(window.L);
+  return leafletP ||= new Promise((res, rej) => {
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'vendor/leaflet/leaflet.css';
+    document.head.appendChild(css);
+    const s = document.createElement('script');
+    s.src = 'vendor/leaflet/leaflet.js';
+    s.onload = () => res(window.L);
+    s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+function renderMosques() {
+  const loc = settings.loc;
+  app.innerHTML = `
+    <main class="screen">
+      <h1 class="title">Moscheen</h1>
+      ${loc ? `<p class="sub-title">in der Nähe von ${h(loc.name || `${loc.lat}, ${loc.lng}`)}</p>` : ''}
+      ${loc ? '<div id="map"></div>' : ''}
+      <div id="m-list" style="margin-top:14px">${loc ? '<div class="loading">Suche Moscheen …</div>' : `
+        <div class="card empty">${I.mosque}<h2>Moscheen in deiner Nähe</h2><p class="muted">Weltweit, egal wo du gerade bist. Dafür braucht die App deinen Standort.</p><button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button><p class="small err" id="loc-err"></p></div>`}</div>
+      ${loc ? `<button class="pill-btn ghost" style="margin-top:14px" data-act="locate-mosques">${I.loc} Standort aktualisieren</button><p class="small err" id="loc-err"></p>` : ''}
+      <p class="hint">Daten von OpenStreetMap. Kleinere Moscheen und Gebetsräume fehlen dort manchmal.</p>
+    </main>`;
+  if (!loc) return;
+  const myRoute = location.hash;
+  const slow = setTimeout(() => { const l = document.querySelector('#m-list .loading'); if (l) l.textContent = 'Kartendienst ist langsam, suche weiter …'; }, 6000);
+  cleanup.push(() => clearTimeout(slow));
+  const key = `${loc.lat},${loc.lng}`;
+  const data = mosqueCache?.key === key ? Promise.resolve(mosqueCache.data) : M.nearby(loc).then(d => (mosqueCache = { key, data: d }, d));
+  Promise.all([data, loadLeaflet()]).then(([d, L]) => {
+    if (location.hash !== myRoute || !document.getElementById('map')) return;
+    const list = d.list.slice(0, 40);
+    const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([loc.lat, loc.lng], 14);
+    cleanup.push(() => map.remove());
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    L.marker([loc.lat, loc.lng], { icon: L.divIcon({ className: '', html: '<div class="me-dot"></div>', iconSize: [16, 16] }) }).addTo(map);
+    const pin = L.divIcon({ className: '', html: `<div class="m-pin">${I.pin}</div>`, iconSize: [30, 30], iconAnchor: [15, 30] });
+    const bounds = [[loc.lat, loc.lng]];
+    list.forEach((m, i) => {
+      L.marker([m.lat, m.lng], { icon: pin }).addTo(map).on('click', () => mosqueSheet(m));
+      if (i < 8) bounds.push([m.lat, m.lng]);
+    });
+    if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+    document.getElementById('m-list').innerHTML = list.length ? `
+      <div class="section-h" style="margin-top:4px">${list.length} gefunden${d.radius > 3000 ? ` im Umkreis von ${d.radius / 1000} km` : ''}</div>
+      <div class="list">${list.map((m, i) => `
+        <button class="row mosque" data-mosque="${i}">
+          <div class="badge"><span>${i + 1}</span></div>
+          <div class="grow"><div class="name">${h(m.name)}</div><div class="addr">${h(m.addr || m.nameAr || 'Adresse unbekannt')}</div></div>
+          <span class="dist">${M.fmtDist(m.dist)}</span>
+        </button>`).join('')}</div>` : '<div class="card empty muted">Im Umkreis von 50 km wurde keine Moschee gefunden.</div>';
+    document.getElementById('m-list').onclick = e => {
+      const b = e.target.closest('[data-mosque]');
+      if (b) mosqueSheet(list[+b.dataset.mosque]);
+    };
+  }).catch(err => {
+    console.error('Moscheen', err);
+    if (location.hash !== myRoute) return;
+    document.getElementById('m-list').innerHTML = `<div class="card empty"><p>Die Suche hat nicht geklappt.</p><p class="small muted">${navigator.onLine ? 'Der Kartendienst ist gerade überlastet. Bitte gleich nochmal versuchen.' : 'Kein Internet.'}</p><button class="pill-btn" data-act="reload">Nochmal</button></div>`;
+  });
+}
+
+function mosqueSheet(m) {
+  openSheet(m.name, `
+    <div class="card">
+      ${m.nameAr ? `<div style="font-family:'Amiri Quran',serif;font-size:22px;direction:rtl;color:var(--accent-ink)">${h(m.nameAr)}</div>` : ''}
+      <div class="dist" style="font-size:20px">${M.fmtDist(m.dist)} entfernt</div>
+      ${m.addr ? `<p style="margin:8px 0 0">${h(m.addr)}</p>` : ''}
+      ${m.phone ? `<p style="margin:8px 0 0"><a href="tel:${h(m.phone.replace(/\s/g, ''))}">${h(m.phone)}</a></p>` : ''}
+      ${m.web && /^https?:\/\//.test(m.web) ? `<p style="margin:8px 0 0"><a href="${h(m.web)}" target="_blank" rel="noopener">Webseite</a></p>` : ''}
+    </div>
+    <div style="display:grid;gap:10px;margin-top:14px">
+      <a class="pill-btn" style="justify-content:center;text-decoration:none" href="${M.appleMaps(m)}" target="_blank" rel="noopener">Route mit Apple Karten</a>
+      <a class="pill-btn ghost" style="justify-content:center;text-decoration:none" href="${M.googleMaps(m)}" target="_blank" rel="noopener">Route mit Google Maps</a>
+    </div>`);
+}
+
+// ---------- Mehr ----------
+function renderMore() {
+  const info = Q.editionInfo(settings.edition);
+  const ln = info ? Q.langName({ c: info.code, l: info.lang }).de : '–';
+  const rec = (Q.RECITERS.find(r => r[0] === settings.reciter) || Q.RECITERS[0])[1];
+  const method = (P.METHODS.find(m => m[0] === settings.method) || P.METHODS[0])[1];
+  app.innerHTML = `
+    <main class="screen">
+      <h1 class="title">Mehr</h1>
+      <div class="section-h">Lesen</div>
+      <div class="list">
+        <button class="set" data-act="pick-lang">${I.globe}<div class="grow">Sprache der Übersetzung</div><span class="val">${h(ln)}</span></button>
+        <label class="set"><span class="grow">Lautschrift anzeigen</span><input type="checkbox" class="switch" data-set="showTranslit" ${settings.showTranslit ? 'checked' : ''}></label>
+        <label class="set"><span class="grow">Übersetzung anzeigen</span><input type="checkbox" class="switch" data-set="showTrans" ${settings.showTrans ? 'checked' : ''}></label>
+        <div class="set" style="display:block"><div style="display:flex;justify-content:space-between"><span>Arabische Schriftgröße</span><span class="muted" id="ar-val">${settings.arSize}</span></div><input type="range" min="22" max="48" step="1" value="${settings.arSize}" id="ar-size"><div class="v-ar" id="ar-prev" style="margin:0">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></div>
+      </div>
+      <div class="section-h">Hören</div>
+      <div class="list"><button class="set" data-act="pick-reciter">${I.head}<div class="grow">Rezitator</div><span class="val">${h(rec)}</span></button></div>
+      <div class="section-h">Gebet</div>
+      <div class="list"><button class="set" data-act="prayer-settings">${I.moon}<div class="grow">Berechnung</div><span class="val">${h(method)} · ${settings.madhab === 'Hanafi' ? 'Hanafi' : 'Standard'}</span></button></div>
+      <div class="section-h">Offline</div>
+      <div class="list"><button class="set" data-act="offline">${I.cloud}<div class="grow">Quran offline speichern<div class="small muted" id="off-txt">Arabisch, Lautschrift und ${h(ln)} für alle 114 Suren</div></div></button></div>
+      <div class="section-h">Über die App</div>
+      <div class="list"><button class="set" data-act="about">${I.info}<div class="grow">Quellen &amp; Datenschutz</div></button></div>
+      <p class="hint" style="text-align:center">Ayat · Version 1</p>
+    </main>`;
+  const r = document.getElementById('ar-size');
+  r.addEventListener('input', () => {
+    settings.arSize = +r.value;
+    document.documentElement.style.setProperty('--ar-size', r.value + 'px');
+    document.getElementById('ar-val').textContent = r.value;
+    save();
+  });
+}
+
+function langSheet() {
+  const all = Q.languages().map(l => ({ ...l, n: Q.langName(l) })).sort((a, b) => a.n.de.localeCompare(b.n.de, 'de'));
+  const curInfo = Q.editionInfo(settings.edition);
+  const top = ['deu', 'eng', 'tur', 'fra', 'bos', 'alb', 'sqi', 'urd'];
+  const rowHtml = l => `<button class="check-row" data-lang="${h(l.c)}|${h(l.l)}"><span class="tick">${curInfo?.lang === l.l ? '✓' : ''}</span><div class="grow"><div>${h(l.n.de)}</div>${l.n.self ? `<div class="small muted">${h(l.n.self)}</div>` : ''}</div><span class="small muted">${l.e.length > 1 ? l.e.length + ' Übersetzungen' : ''}</span></button>`;
+  openSheet(`Sprache (${all.length})`, `
+    <label class="search">${I.search}<input id="lq" type="search" placeholder="Sprache suchen" autocomplete="off"></label>
+    <div id="lang-list"></div>`, sheet => {
+    const box = sheet.querySelector('#lang-list');
+    const fill = q => {
+      const nq = norm(q);
+      const f = all.filter(l => !q || norm(l.n.de).includes(nq) || norm(l.n.self).includes(nq) || norm(l.l).includes(nq));
+      const pop = q ? [] : f.filter(l => top.includes(l.c));
+      box.innerHTML = (pop.length ? `<div class="section-h" style="margin-top:4px">Häufig</div><div class="list">${pop.map(rowHtml).join('')}</div><div class="section-h">Alle Sprachen</div>` : '') + `<div class="list">${f.map(rowHtml).join('') || '<div class="empty muted">Nichts gefunden.</div>'}</div>`;
+    };
+    fill('');
+    sheet.querySelector('#lq').addEventListener('input', e => fill(e.target.value));
+    box.addEventListener('click', e => {
+      const b = e.target.closest('[data-lang]');
+      if (!b) return;
+      const l = all.find(x => x.l === b.dataset.lang.split('|')[1]);
+      if (l.e.length === 1) return setEdition(l.e[0].id);
+      editionSheet(l);
+    });
+  });
+}
+function editionSheet(l) {
+  openSheet(Q.langName(l).de, `<p class="hint" style="margin-top:0">Wähle eine Übersetzung:</p><div class="list">${l.e.map(e => `<button class="check-row" data-ed="${h(e.id)}"><span class="tick">${settings.edition === e.id ? '✓' : ''}</span><div class="grow">${h(e.a)}</div></button>`).join('')}</div>`, sheet => {
+    sheet.addEventListener('click', e => { const b = e.target.closest('[data-ed]'); if (b) setEdition(b.dataset.ed); });
+  });
+}
+function setEdition(id) {
+  settings.edition = id;
+  settings.showTrans = true;
+  save();
+  closeSheet();
+  toast('Übersetzung geändert');
+  render();
+}
+
+function reciterSheet() {
+  openSheet('Rezitator', `<div class="list">${Q.RECITERS.map(([id, n]) => `<button class="check-row" data-rec="${id}"><span class="tick">${settings.reciter === id ? '✓' : ''}</span><div class="grow">${h(n)}</div><span class="v-act" data-try="${id}" aria-label="Probe hören">${I.play}</span></button>`).join('')}</div><p class="hint">▶ spielt eine kurze Probe (Sure 112).</p>`, sheet => {
+    sheet.addEventListener('click', e => {
+      const t = e.target.closest('[data-try]');
+      if (t) { e.stopPropagation(); settings.reciter = t.dataset.try; save(); A.play(112, 1); return; }
+      const b = e.target.closest('[data-rec]');
+      if (!b) return;
+      settings.reciter = b.dataset.rec;
+      save();
+      if (A.state.s) A.play(A.state.s, A.state.basmala ? 1 : A.state.v);
+      closeSheet();
+      render();
+      toast('Rezitator geändert');
+    });
+  });
+}
+
+function prayerSettingsSheet() {
+  openSheet('Berechnung', `
+    <div class="section-h" style="margin-top:0">Methode</div>
+    <div class="list">${P.METHODS.map(([id, n]) => `<button class="check-row" data-method="${id}"><span class="tick">${settings.method === id ? '✓' : ''}</span><div class="grow">${h(n)}</div></button>`).join('')}</div>
+    <div class="section-h">Asr-Zeit</div>
+    <div class="seg"><button data-madhab="Shafi" class="${settings.madhab !== 'Hanafi' ? 'on' : ''}">Standard</button><button data-madhab="Hanafi" class="${settings.madhab === 'Hanafi' ? 'on' : ''}">Hanafi</button></div>
+    <p class="hint">In Deutschland nutzen viele Moscheen „Diyanet“ oder „Muslimische Weltliga“. Am besten mit dem Gebetsplan deiner Moschee vergleichen.</p>`, sheet => {
+    sheet.addEventListener('click', e => {
+      const m = e.target.closest('[data-method]');
+      const md = e.target.closest('[data-madhab]');
+      if (!m && !md) return;
+      if (m) settings.method = m.dataset.method;
+      if (md) settings.madhab = md.dataset.madhab;
+      save();
+      closeSheet();
+      render();
+      prayerSettingsSheet();
+    });
+  });
+}
+
+async function offlineDownload(btn) {
+  const eds = [Q.ARABIC, Q.TRANSLIT];
+  if (Q.editionInfo(settings.edition)) eds.push(settings.edition);
+  const txt = document.getElementById('off-txt');
+  btn.disabled = true;
+  try {
+    await Q.downloadAll(eds, (d, t) => { if (txt) txt.textContent = `Lade … ${Math.round(d / t * 100)} %`; });
+    if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
+    if (txt) txt.textContent = 'Gespeichert ✓ – Lesen geht jetzt auch ohne Internet';
+    toast('Quran offline gespeichert');
+  } catch {
+    if (txt) txt.textContent = 'Abgebrochen. Internet prüfen und nochmal tippen.';
+  }
+  btn.disabled = false;
+}
+
+function aboutSheet() {
+  openSheet('Quellen & Datenschutz', `
+    <div class="card stack small">
+      <div><b>Quran-Text:</b> Uthmani-Schrift (Hafs) des King Fahd Complex, Lautschrift und Übersetzungen über die freie „quran-api“ (fawazahmed0, Tanzil, QuranEnc).</div>
+      <div><b>Rezitation:</b> everyayah.com</div>
+      <div><b>Gebetszeiten:</b> berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.</div>
+      <div><b>Karte &amp; Moscheen:</b> © OpenStreetMap-Mitwirkende, Leaflet (BSD-Lizenz).</div>
+      <div><b>Schrift:</b> Amiri Quran (SIL Open Font License).</div>
+    </div>
+    <div class="section-h">Datenschutz</div>
+    <div class="card stack small">
+      <div>Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.</div>
+      <div>Dein Standort wird gerundet an OpenStreetMap geschickt, um den Ortsnamen und Moscheen zu finden. Für die Karte werden Kartenbilder deiner Gegend geladen.</div>
+      <div>Die Gebetszeiten werden ohne Internet berechnet.</div>
+    </div>`);
+}
+
+// ---------- Sheets ----------
+function openSheet(title, body, onMount) {
+  sheetRoot.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${h(title)}"><div class="grip"></div><div class="sheet-head"><h2>${h(title)}</h2><button data-close>Fertig</button></div>${body}</div></div>`;
+  const ov = sheetRoot.firstElementChild;
+  ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeSheet(); });
+  onMount?.(ov.querySelector('.sheet'));
+}
+function closeSheet() { sheetRoot.innerHTML = ''; }
+
+function readerSettingsSheet() {
+  openSheet('Anzeige', `
+    <div class="list">
+      <button class="set" data-act="pick-lang">${I.globe}<div class="grow">Sprache der Übersetzung</div><span class="val">${h((() => { const i = Q.editionInfo(settings.edition); return i ? Q.langName({ c: i.code, l: i.lang }).de : '–'; })())}</span></button>
+      <label class="set"><span class="grow">Lautschrift</span><input type="checkbox" class="switch" data-set="showTranslit" ${settings.showTranslit ? 'checked' : ''}></label>
+      <label class="set"><span class="grow">Übersetzung</span><input type="checkbox" class="switch" data-set="showTrans" ${settings.showTrans ? 'checked' : ''}></label>
+      <div class="set" style="display:block"><span>Arabische Schriftgröße</span><input type="range" min="22" max="48" value="${settings.arSize}" id="ar-size2"></div>
+    </div>`, sheet => {
+    sheet.querySelector('#ar-size2').addEventListener('input', e => {
+      settings.arSize = +e.target.value;
+      document.documentElement.style.setProperty('--ar-size', e.target.value + 'px');
+      save();
+    });
+  });
+}
+
+// ---------- Standort ----------
+async function doLocate(then) {
+  const err = document.getElementById('loc-err');
+  if (err) err.textContent = '';
+  toast('Suche Standort …');
+  try {
+    await P.locate();
+    mosqueCache = null;
+    render();
+    then?.();
+  } catch (e) {
+    const el = document.getElementById('loc-err');
+    if (el) el.textContent = e.message;
+    else toast(e.message);
+  }
+}
+
+// ---------- Klicks ----------
+document.addEventListener('click', async e => {
+  const g = e.target.closest('[data-go]');
+  if (g && !g.closest('.sheet')) { e.preventDefault(); return go(g.dataset.go); }
+  if (g) { closeSheet(); return go(g.dataset.go); }
+  const b = e.target.closest('button, [data-act]');
+  if (!b) return;
+  const d = b.dataset;
+  if (d.list) { settings.listMode = d.list; save(); return renderHome(); }
+  if (d.play) return A.play(route.s, +d.play);
+  if (d.mark) return toggleMark(route.s, +d.mark, b);
+  if (d.share) return shareVerse(route.s, +d.share);
+  if (d.listen) { const n = +d.listen; return A.state.s === n ? A.toggle() : A.play(n, 1); }
+  if (d.rep) return A.setRepeat(d.rep);
+  if (d.pl) return ({ prev: A.prev, next: A.next, toggle: A.toggle, stop: A.stop })[d.pl]();
+  if (b.id === 'play-surah') return A.state.s === route.s ? A.toggle() : A.play(route.s, 1);
+  switch (d.act) {
+    case 'back': return history.length > 1 ? history.back() : go('#/read');
+    case 'reload': return render();
+    case 'reader-settings': return readerSettingsSheet();
+    case 'pick-lang': return langSheet();
+    case 'pick-reciter': return reciterSheet();
+    case 'prayer-settings': return prayerSettingsSheet();
+    case 'locate': return doLocate();
+    case 'locate-mosques': mosqueCache = null; return doLocate();
+    case 'compass': return startCompass();
+    case 'offline': return offlineDownload(b);
+    case 'about': return aboutSheet();
+    case 'all-marks': return openSheet('Lesezeichen', `<div class="list">${settings.bookmarks.map(m => `<button class="row" data-go="#/s/${m.s}/${m.v}"><div class="grow"><div class="name">${h(Q.surah(m.s).name)} ${m.s}:${m.v}</div><div class="small muted">${h(Q.surah(m.s).de)}</div></div><span class="chev">${I.right}</span></button>`).join('')}</div>`);
+  }
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset?.set;
+  if (!k) return;
+  settings[k] = e.target.checked;
+  save();
+  if (route.s) render();
+});
+
+// ---------- Start ----------
+document.documentElement.style.setProperty('--ar-size', settings.arSize + 'px');
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+
+Q.loadMeta().then(() => { render(); renderPlayer(); }).catch(() => {
+  app.innerHTML = '<main class="screen"><div class="card empty"><p>Die App konnte nicht starten. Bitte mit Internet neu öffnen.</p></div></main>';
+});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
