@@ -246,6 +246,12 @@ async function shareVerse(s, v) {
   try { await navigator.clipboard.writeText(text); toast('Vers kopiert'); } catch { toast('Teilen nicht möglich'); }
 }
 
+async function shareApp() {
+  const url = 'https://ayat-quran.github.io/';
+  const text = 'Ayat – Quran lesen und hören mit Lautschrift und Übersetzung, Gebetszeiten, Qibla und Beten lernen. Kostenlos:';
+  if (navigator.share) { try { await navigator.share({ title: 'Ayat', text, url }); } catch { /* abgebrochen */ } return; }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link kopiert'); } catch { toast('Teilen nicht möglich'); }
+}
 // ---------- Hören ----------
 function renderListen() {
   const st = A.state;
@@ -520,6 +526,13 @@ function renderMore() {
   app.innerHTML = `
     <main class="screen">
       <h1 class="title">Mehr</h1>
+      <div class="share-card">
+        <div class="hadith-ar" lang="ar">مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ</div>
+        <div class="hadith-la">Man dalla ʿalā khayrin fa-lahū mithlu ajri fāʿilih.</div>
+        <div class="hadith-tl">„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“</div>
+        <div class="hadith-src">Sahih Muslim 1893</div>
+        <button class="pill-btn" data-act="share-app">${I.share} Ayat teilen</button>
+      </div>
       <div class="section-h">Lesen</div>
       <div class="list">
         <button class="set" data-act="pick-lang">${I.globe}<div class="grow">Sprache der Übersetzung</div><span class="val">${h(ln)}</span></button>
@@ -733,6 +746,7 @@ document.addEventListener('click', async e => {
     case 'compass': return startCompass();
     case 'offline': return offlineDownload(b);
     case 'about': return aboutSheet();
+    case 'share-app': return shareApp();
     case 'all-marks': return openSheet('Lesezeichen', `<div class="list">${settings.bookmarks.map(m => `<button class="row" data-go="#/s/${m.s}/${m.v}"><div class="grow"><div class="name">${h(Q.surah(m.s).name)} ${m.s}:${m.v}</div><div class="small muted">${h(Q.surah(m.s).de)}</div></div><span class="chev">${I.right}</span></button>`).join('')}</div>`);
   }
 });
