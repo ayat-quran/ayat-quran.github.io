@@ -1,6 +1,6 @@
 // Moscheen in der Nähe aus OpenStreetMap (Overpass), weltweit, kostenlos, ohne Konto.
 // Mehrere freie Overpass-Server gleichzeitig fragen, die erste gültige Antwort gewinnt.
-const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
+const SERVERS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 
 export function distance(a, b) {
   const R = 6371000, rad = Math.PI / 180;
