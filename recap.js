@@ -4,7 +4,7 @@ import * as Q from './quran.js';
 import * as ST from './stats.js';
 import * as RM from './ramadan.js';
 import * as PT from './path.js';
-import { THEMES, ARCH, GOLD, LIGHT, W, H, LATIN, A, arch } from './card.js';
+import { THEMES, W, H, LATIN, A, frame, palette } from './card.js';
 
 const { settings } = Q;
 const n = x => x.toLocaleString('de-DE');
@@ -62,16 +62,8 @@ export async function draw(data, themeId = 'gold') {
   g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  // Nur der Rand des Bogens, innen bleibt der Hintergrund sichtbar
-  const dark = th.id === 'black';
-  const C = dark
-    ? { line: GOLD, accent: GOLD, title: '#ffffff', text: LIGHT, soft: 'rgba(243,230,207,.7)' }
-    : { line: ARCH, accent: ARCH, title: ARCH, text: th.ink, soft: th.ink };
-  arch(ctx);
-  ctx.lineWidth = 12;
-  ctx.lineJoin = 'round';
-  ctx.strokeStyle = C.line;
-  ctx.stroke();
+  frame(ctx, th);
+  const C = palette(th), dark = C.dark;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

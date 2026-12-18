@@ -1,6 +1,6 @@
 // Tagesvers und Vers-Karten zum Teilen (z. B. WhatsApp- oder Instagram-Status).
 // Die Karte wird hier auf dem Gerät gezeichnet: arabischer Text von Tanzil (CC BY 3.0, unverändert),
-// Lautschrift von Ayat, Gestaltung wie das App-Icon (Verlauf und dunkler Bogen), selbst gezeichnet.
+// Lautschrift von Ayat, Gestaltung angelehnt an das App-Icon (Verlauf und Umriss des Bogens), selbst gezeichnet.
 // Keine fremden Bilder, keine Übersetzung auf dem Bild (Lizenz), kein Tracking im Link.
 import * as Q from './quran.js';
 
@@ -17,8 +17,8 @@ export function dailyRef(date = new Date()) {
   return { s, v };
 }
 
-// Gestaltung wie das App-Icon: Hintergrund im Verlauf, darauf der dunkelblaue Bogen mit goldener Schrift.
-// Die Farbe bestimmt nur den Hintergrund um den Bogen; ar = Farbe des Punkts in der Auswahl.
+// Gestaltung angelehnt an das App-Icon: Hintergrund im Verlauf, darauf der Umriss des Bogens.
+// Die Farbe bestimmt den Hintergrund; ar = Farbe des Punkts in der Auswahl.
 export const THEMES = [
   { id: 'gold', name: 'Gold', bg: ['#f0ac4b', '#c8741f'], ink: '#2a1a03', ar: '#0f1729' },
   { id: 'white', name: 'Weiß', bg: ['#ffffff', '#ece6d8'], ink: '#161a24', ar: '#0f1729' },
@@ -32,6 +32,21 @@ export const LATIN = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, san
 
 // Bogen wie im Icon (Pfad "M156 420V260c0-64 56-100 100-146 44 46 100 82 100 146v160z", hochskaliert)
 export const A = { l: 110, r: 970, bottom: 1600, side: 640, top: 210 };
+// Farben für Schrift und Rand: dunkel auf hellen Hintergründen, Gold auf Schwarz
+export function palette(th) {
+  return th.id === 'black'
+    ? { line: GOLD, accent: GOLD, title: '#ffffff', text: LIGHT, soft: LIGHT, dark: true }
+    : { line: ARCH, accent: ARCH, title: ARCH, text: th.ink, soft: th.ink, dark: false };
+}
+// Nur der Rand des Bogens; innen bleibt der Hintergrund sichtbar
+export function frame(ctx, th) {
+  arch(ctx);
+  ctx.lineWidth = 12;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = palette(th).line;
+  ctx.stroke();
+}
+
 export function arch(ctx) {
   const hw = (A.r - A.l) / 2, mid = A.l + hw, ch = A.side - A.top;
   const sx = hw / 100, sy = ch / 146;
@@ -72,16 +87,8 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
-  // der Bogen mit leichtem Schatten
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.28)';
-  ctx.shadowBlur = 50;
-  ctx.shadowOffsetY = 18;
-  arch(ctx);
-  ctx.fillStyle = ARCH;
-  ctx.fill();
-  ctx.restore();
-  if (th.outline) { arch(ctx); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(240,172,75,.7)'; ctx.stroke(); }
+  frame(ctx, th);
+  const C = palette(th);
 
   // Arabischer Vers: so groß wie möglich, höchstens 6 Zeilen, innerhalb des Bogens
   const maxW = A.r - A.l - 130;
@@ -92,7 +99,7 @@ export async function draw(s, v, themeId = 'gold') {
   let laLines = lines(ctx, tl[v - 1], maxW - 20);
   const laLH = 60;
   // Platz im Bogen: vom Beginn der Rundung bis kurz vor die Unterkante
-  const top = A.side - 120, room = A.bottom - 50 - top;
+  const top = A.side - 120, room = A.bottom - 100 - top;
   let size = 88, arLines, arLH, block;
   for (;;) {
     ctx.direction = 'rtl';
@@ -109,12 +116,12 @@ export async function draw(s, v, themeId = 'gold') {
 
   ctx.direction = 'rtl';
   ctx.font = `${size}px "Amiri Quran"`;
-  ctx.fillStyle = GOLD;
+  ctx.fillStyle = C.accent;
   for (const l of arLines) { ctx.fillText(l, W / 2, y + arLH / 2); y += arLH; }
 
   if (laLines.length) {
     y += 35;
-    ctx.fillStyle = GOLD;
+    ctx.fillStyle = C.accent;
     ctx.globalAlpha = 0.6;
     ctx.fillRect(W / 2 - 60, y - 2, 120, 3);
     ctx.globalAlpha = 1;
@@ -123,17 +130,17 @@ export async function draw(s, v, themeId = 'gold') {
 
   ctx.direction = 'ltr';
   ctx.font = `italic 42px ${LATIN}`;
-  ctx.fillStyle = LIGHT;
+  ctx.fillStyle = C.text;
   for (const l of laLines) { ctx.fillText(l, W / 2, y + laLH / 2); y += laLH; }
 
   // Stelle im Quran
   y += 60;
   ctx.font = `600 38px ${LATIN}`;
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = C.title;
   ctx.fillText(`${su.name} · ${s}:${v}`, W / 2, y);
   ctx.direction = 'rtl';
   ctx.font = `46px "Amiri Quran"`;
-  ctx.fillStyle = GOLD;
+  ctx.fillStyle = C.accent;
   ctx.fillText(su.ar, W / 2, y + 66);
 
   // Fußzeile unter dem Bogen: App und Herkunft des Textes (Tanzil verlangt die Quellenangabe)
