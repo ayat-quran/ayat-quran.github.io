@@ -1,8 +1,8 @@
 {
   "name": "Ayat – Quran",
   "short_name": "Ayat",
-  "description": "Quran lesen und hören, Gebetszeiten, Qibla und Moscheen in der Nähe.",
-  "lang": "de",
+  "description": "Read and listen to the Quran, prayer times, qibla and mosques nearby.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

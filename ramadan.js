@@ -1,10 +1,11 @@
 // Ramadan-Modus: Countdown bis Ramadan, Imsak/Iftar, Fastentracker, Quran-Plan (1 Juz pro Tag), letzte 10 Nächte.
 import * as Q from './quran.js';
 import * as P from './prayer.js';
+import { tx, locale, fmtTime } from './i18n.js';
 
 const { settings, save } = Q;
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmt = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const fmt = fmtTime;
 const DAY = 86400000;
 
 // Zum Testen kann ein Datum gesetzt werden: sessionStorage 'ayat.now' = ISO-Datum
@@ -42,10 +43,10 @@ export function cardText(date = now()) {
   if (!r) return null;
   if (r.active) {
     const t = P.times(date);
-    return { title: `Ramadan · Tag ${r.day}`, sub: t ? `Iftar heute um ${fmt(t.maghrib)} Uhr` : 'Imsak, Iftar und Fastentracker' };
+    return { title: tx('Ramadan · Tag {d}', { d: r.day }), sub: t ? tx('Iftar heute um {t} Uhr', { t: fmt(t.maghrib) }) : tx('Imsak, Iftar und Fastentracker') };
   }
   if (r.days > 60) return null;
-  return { title: `Ramadan in ${r.days} ${r.days === 1 ? 'Tag' : 'Tagen'}`, sub: `voraussichtlich ab ${r.start.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}` };
+  return { title: r.days === 1 ? tx('Ramadan in 1 Tag') : tx('Ramadan in {n} Tagen', { n: r.days }), sub: tx('voraussichtlich ab {d}', { d: r.start.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long' }) }) };
 }
 
 const store = (key, year) => {
@@ -57,35 +58,35 @@ const store = (key, year) => {
 export function render(app, icons) {
   const r = info();
   const nowD = now();
-  if (!r) { app.innerHTML = '<main class="screen"><div class="card empty"><p>Der islamische Kalender wird auf diesem Gerät nicht unterstützt.</p></div></main>'; return () => {}; }
+  if (!r) { app.innerHTML = `<main class="screen"><div class="card empty"><p>${tx('Der islamische Kalender wird auf diesem Gerät nicht unterstützt.')}</p></div></main>`; return () => {}; }
   const head = `
     <header class="reader-head">
-      <button class="icon-btn" data-act="back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
-      <div class="t"><b>Ramadan ${r.year}</b><span>${r.active ? `Tag ${r.day} von 30` : 'Vorbereitung'}</span></div>
+      <button class="icon-btn" data-act="back" aria-label="${tx('Zurück')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="t"><b>Ramadan ${r.year}</b><span>${r.active ? tx('Tag {d} von 30', { d: r.day }) : tx('Vorbereitung')}</span></div>
       <span style="width:40px"></span>
     </header>`;
   const shift = `
-    <div class="section-h">Beginn bei deiner Gemeinde</div>
-    <div class="seg" id="ram-shift">${[-1, 0, 1].map(v => `<button data-ram-shift="${v}" class="${(settings.ramShift || 0) === v ? 'on' : ''}">${v === -1 ? '1 Tag früher' : v === 0 ? 'Wie berechnet' : '1 Tag später'}</button>`).join('')}</div>
-    <p class="hint">Der Beginn ist nach dem Umm-al-Qura-Kalender berechnet. Je nach Mondsichtung kann deine Gemeinde einen Tag abweichen. Stell es dann hier ein.</p>`;
+    <div class="section-h">${tx('Beginn bei deiner Gemeinde')}</div>
+    <div class="seg" id="ram-shift">${[-1, 0, 1].map(v => `<button data-ram-shift="${v}" class="${(settings.ramShift || 0) === v ? 'on' : ''}">${v === -1 ? tx('1 Tag früher') : v === 0 ? tx('Wie berechnet') : tx('1 Tag später')}</button>`).join('')}</div>
+    <p class="hint">${tx('Der Beginn ist nach dem Umm-al-Qura-Kalender berechnet. Je nach Mondsichtung kann deine Gemeinde einen Tag abweichen. Stell es dann hier ein.')}</p>`;
   const loc = settings.loc;
   if (!r.active) {
     app.innerHTML = head + `
       <main class="screen" style="padding-top:12px">
         <div class="hero">
-          <div class="label">Ramadan beginnt in</div>
-          <div class="big num">${r.days} ${r.days === 1 ? 'Tag' : 'Tagen'}</div>
-          <div class="meta">voraussichtlich am ${r.start.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</div>
+          <div class="label">${tx('Ramadan beginnt in')}</div>
+          <div class="big num">${r.days === 1 ? tx('1 Tag') : tx('{n} Tage', { n: r.days })}</div>
+          <div class="meta">${tx('voraussichtlich am {d}', { d: r.start.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) })}</div>
         </div>
-        <div class="section-h">Das erwartet dich hier</div>
+        <div class="section-h">${tx('Das erwartet dich hier')}</div>
         <div class="card stack small">
-          <div>🌙 <b>Imsak &amp; Iftar</b> mit Countdown, passend zu deinen Gebetszeiten</div>
-          <div>✅ <b>Fastentracker</b> für alle 30 Tage</div>
-          <div>📖 <b>Quran in 30 Tagen</b>: jeden Tag ein Juz, mit Haken</div>
-          <div>✨ <b>Die letzten 10 Nächte</b> hervorgehoben</div>
-          <div>🎁 <b>Dein Ramadan-Rückblick</b> zum Teilen, ab dem 20. Tag</div>
+          <div>🌙 ${tx('<b>Imsak &amp; Iftar</b> mit Countdown, passend zu deinen Gebetszeiten')}</div>
+          <div>✅ ${tx('<b>Fastentracker</b> für alle 30 Tage')}</div>
+          <div>📖 ${tx('<b>Quran in 30 Tagen</b>: jeden Tag ein Juz, mit Haken')}</div>
+          <div>✨ ${tx('<b>Die letzten 10 Nächte</b> hervorgehoben')}</div>
+          <div>🎁 ${tx('<b>Dein Ramadan-Rückblick</b> zum Teilen, ab dem 20. Tag')}</div>
         </div>
-        ${hijriParts(nowD)?.m === 10 ? '<button class="pill-btn" style="width:100%;justify-content:center;margin-top:14px" data-act="recap-ramadan">🎁 Mein Ramadan-Rückblick</button>' : ''}
+        ${hijriParts(nowD)?.m === 10 ? `<button class="pill-btn" style="width:100%;justify-content:center;margin-top:14px" data-act="recap-ramadan">🎁 ${tx('Mein Ramadan-Rückblick')}</button>` : ''}
         ${shift}
       </main>`;
     return () => {};
@@ -107,29 +108,29 @@ export function render(app, icons) {
         <div class="label" id="ram-label">–</div>
         <div class="big num" id="ram-cd">–</div>
         <div class="ram-times"><div><span>Imsak</span><b class="num">${fmt(imsak)}</b></div><div><span>Iftar</span><b class="num">${fmt(t.maghrib)}</b></div></div>
-      </div>` : `<div class="card empty"><p>Für Imsak und Iftar braucht die App deinen Standort.</p><button class="pill-btn" data-go="#/prayer">Zum Gebet-Tab</button></div>`}
-      ${r.day >= 20 ? '<button class="pill-btn" style="width:100%;justify-content:center;margin-top:14px" data-act="recap-ramadan">🎁 Mein Ramadan-Rückblick</button>' : ''}
+      </div>` : `<div class="card empty"><p>${tx('Für Imsak und Iftar braucht die App deinen Standort.')}</p><button class="pill-btn" data-go="#/prayer">${tx('Zum Gebet-Tab')}</button></div>`}
+      ${r.day >= 20 ? `<button class="pill-btn" style="width:100%;justify-content:center;margin-top:14px" data-act="recap-ramadan">🎁 ${tx('Mein Ramadan-Rückblick')}</button>` : ''}
       <div class="section-h">Imsak</div>
-      <div class="seg">${[0, 5, 10].map(v => `<button data-imsak="${v}" class="${imsakMin === v ? 'on' : ''}">${v ? v + ' min vor Fadschr' : 'Wie Fadschr'}</button>`).join('')}</div>
-      <p class="hint">Diyanet setzt Imsak gleich Fadschr. Manche Gemeinden hören zur Sicherheit ein paar Minuten früher auf zu essen.</p>
+      <div class="seg">${[0, 5, 10].map(v => `<button data-imsak="${v}" class="${imsakMin === v ? 'on' : ''}">${v ? tx('{n} min vor Fadschr', { n: v }) : tx('Wie Fadschr')}</button>`).join('')}</div>
+      <p class="hint">${tx('Diyanet setzt Imsak gleich Fadschr. Manche Gemeinden hören zur Sicherheit ein paar Minuten früher auf zu essen.')}</p>
 
-      <div class="section-h">Gefastet <span class="muted">${fasted} von 30</span></div>
+      <div class="section-h">${tx('Gefastet')} <span class="muted">${tx('{n} von 30', { n: fasted })}</span></div>
       <div class="day-grid">${Array.from({ length: 30 }, (_, i) => `<button class="day ${fast[i] ? 'on' : ''} ${i + 1 === r.day ? 'today' : ''} ${i >= 20 ? 'last10' : ''}" data-fast="${i}" ${i + 1 > r.day ? 'disabled' : ''}>${i + 1}</button>`).join('')}</div>
 
-      <div class="section-h">Quran in 30 Tagen <span class="muted">${read} von 30</span></div>
+      <div class="section-h">${tx('Quran in 30 Tagen')} <span class="muted">${tx('{n} von 30', { n: read })}</span></div>
       <div class="card">
         <div style="display:flex;align-items:center;gap:12px">
-          <div class="grow"><b>Heute: Juz ${today}</b><div class="small muted">ab ${h(Q.surah(js[today - 1][0]).name)} ${js[today - 1][0]}:${js[today - 1][1]}</div></div>
-          <button class="pill-btn" data-go="#/s/${js[today - 1][0]}/${js[today - 1][1]}">${icons.book} Lesen</button>
+          <div class="grow"><b>${tx('Heute: Juz {n}', { n: today })}</b><div class="small muted">${tx('ab {s}', { s: `${h(Q.surah(js[today - 1][0]).name)} ${js[today - 1][0]}:${js[today - 1][1]}` })}</div></div>
+          <button class="pill-btn" data-go="#/s/${js[today - 1][0]}/${js[today - 1][1]}">${icons.book} ${tx('Lesen')}</button>
         </div>
         <div class="juz-grid">${Array.from({ length: 30 }, (_, i) => `<button class="juz ${juz[i] ? 'on' : ''}" data-juz="${i}">${i + 1}</button>`).join('')}</div>
-        <p class="hint" style="margin:8px 0 0">Tippe auf eine Zahl, wenn du den Juz gelesen hast.</p>
+        <p class="hint" style="margin:8px 0 0">${tx('Tippe auf eine Zahl, wenn du den Juz gelesen hast.')}</p>
       </div>
 
       ${r.day >= 20 ? `<div class="share-card" style="margin-top:18px">
-        <div class="label" style="opacity:.7;font-size:13px;margin-bottom:6px">Die letzten 10 Nächte</div>
+        <div class="label" style="opacity:.7;font-size:13px;margin-bottom:6px">${tx('Die letzten 10 Nächte')}</div>
         <div class="hadith-ar" lang="ar">تَحَرَّوْا لَيْلَةَ الْقَدْرِ فِي الْوِتْرِ مِنَ الْعَشْرِ الْأَوَاخِرِ مِنْ رَمَضَانَ</div>
-        <div class="hadith-tl">„Sucht die Nacht der Bestimmung in den ungeraden Nächten der letzten zehn Tage des Ramadan.“</div>
+        <div class="hadith-tl">${tx('„Sucht die Nacht der Bestimmung in den ungeraden Nächten der letzten zehn Tage des Ramadan.“')}</div>
         <div class="hadith-src">Sahih al-Bukhari 2017 · sahih</div>
       </div>` : ''}
       ${shift}
@@ -138,9 +139,9 @@ export function render(app, icons) {
   const tick = () => {
     const n = now();
     let label, at;
-    if (n < imsak) { label = 'Imsak in'; at = imsak; }
-    else if (n < t.maghrib) { label = 'Iftar in'; at = t.maghrib; }
-    else { label = 'Imsak morgen in'; at = imsakTm; }
+    if (n < imsak) { label = tx('Imsak in'); at = imsak; }
+    else if (n < t.maghrib) { label = tx('Iftar in'); at = t.maghrib; }
+    else { label = tx('Imsak morgen in'); at = imsakTm; }
     const ms = at - n;
     const hh = Math.floor(ms / 3600000), mm = Math.floor(ms / 60000) % 60, ss = Math.floor(ms / 1000) % 60;
     const l = document.getElementById('ram-label'), c = document.getElementById('ram-cd');

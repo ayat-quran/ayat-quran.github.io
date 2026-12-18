@@ -63,9 +63,13 @@ export async function loadMeta() {
   }
   return meta;
 }
+// Sprache der Oberfläche: Englisch ist Standard, Deutsch und Türkisch wählbar
+export const uiLang = () => (settings.uiLang === 'de' || settings.uiLang === 'tr') ? settings.uiLang : 'en';
+const PLACE = { en: ['Mecca', 'Medina'], de: ['Mekka', 'Medina'], tr: ['Mekke', 'Medine'] };
+// de = Bedeutung des Namens in der Sprache der Oberfläche (Deutsch eigene Liste, sonst Englisch aus Tanzil)
 export const surah = n => {
-  const s = meta.s[n - 1];
-  return { n, name: s[0], ar: s[1], en: s[2], verses: s[3], place: s[4] === 'M' ? 'Mekka' : 'Medina', page: s[5], juz: s[6], de: DE_NAMES[n - 1] };
+  const s = meta.s[n - 1], L = uiLang();
+  return { n, name: s[0], ar: s[1], en: s[2], verses: s[3], place: PLACE[L][s[4] === 'M' ? 0 : 1], page: s[5], juz: s[6], de: L === 'de' ? DE_NAMES[n - 1] : s[2], deName: DE_NAMES[n - 1] };
 };
 export const surahs = () => meta.s.map((_, i) => surah(i + 1));
 export const juzStarts = () => meta.juz;
@@ -74,11 +78,12 @@ export function editionInfo(id) {
   for (const l of langs) for (const e of l.e) if (e.id === id) return { ...e, lang: l.l, code: l.c };
   return null;
 }
-const dn = (() => { try { return new Intl.DisplayNames(['de'], { type: 'language' }); } catch { return null; } })();
+const dnUi = {};
 const dnSelf = {};
+// Name der Sprache in der Sprache der Oberfläche (Feld heißt aus historischen Gründen "de")
 export function langName(l) {
   let de = null;
-  try { de = dn?.of(l.c); } catch { /* unbekannt */ }
+  try { de = (dnUi[uiLang()] ||= new Intl.DisplayNames([uiLang()], { type: 'language' })).of(l.c); } catch { /* unbekannt */ }
   if (!de || de === l.c) de = l.l;
   let self = null;
   try { self = (dnSelf[l.c] ||= new Intl.DisplayNames([l.c], { type: 'language' })).of(l.c); } catch { /* unbekannt */ }

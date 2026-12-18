@@ -11,6 +11,8 @@ import * as ST from './stats.js';
 import * as MO from './moments.js';
 import * as RC from './recap.js';
 import { POSES } from './poses.js';
+import * as LG from './i18n.js';
+const { tx, plural } = LG;
 
 const { settings, save } = Q;
 const app = document.getElementById('app');
@@ -19,7 +21,7 @@ const playerEl = document.getElementById('player');
 const sheetRoot = document.getElementById('sheet-root');
 
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fmtTime = d => d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+const fmtTime = LG.fmtTime;
 function toast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -87,7 +89,7 @@ function render(keepSheet = false) {
 
 function renderTabs() {
   const t = [['read', I.book, 'Lesen'], ['listen', I.head, 'Hören'], ['prayer', I.moon, 'Gebet'], ['mosques', I.mosque, 'Moscheen'], ['more', I.more, 'Mehr']];
-  tabsEl.innerHTML = t.map(([k, ic, l]) => `<button data-go="#/${k}" class="${route.tab === k ? 'on' : ''}">${ic}${l}</button>`).join('');
+  tabsEl.innerHTML = t.map(([k, ic, l]) => `<button data-go="#/${k}" class="${route.tab === k ? 'on' : ''}">${ic}${tx(l)}</button>`).join('');
 }
 
 // ---------- Lesen: Startseite ----------
@@ -103,32 +105,32 @@ function renderHome() {
       <p class="sub-title">${h(P.hijri())}</p>
       ${ls ? `
         <div class="hero">
-          <div class="label">Weiterlesen</div>
+          <div class="label">${tx('Weiterlesen')}</div>
           <div class="big">${h(ls.name)}</div>
           <div class="ar">${h(ls.ar)}</div>
-          <div class="meta">Vers ${last.v} von ${ls.verses} · ${h(ls.de)}</div>
-          <button class="pill-btn" data-go="#/s/${last.s}/${last.v}">${I.book} Weiterlesen</button>
+          <div class="meta">${tx('Vers {v} von {n}', { v: last.v, n: ls.verses })} · ${h(ls.de)}</div>
+          <button class="pill-btn" data-go="#/s/${last.s}/${last.v}">${I.book} ${tx('Weiterlesen')}</button>
         </div>` : `
         <div class="hero">
-          <div class="label">Willkommen</div>
-          <div class="big">Beginne mit Al-Fatiha</div>
+          <div class="label">${tx('Willkommen')}</div>
+          <div class="big">${tx('Beginne mit Al-Fatiha')}</div>
           <div class="ar">سُورَةُ ٱلْفَاتِحَةِ</div>
-          <button class="pill-btn" data-go="#/s/1">${I.book} Jetzt lesen</button>
+          <button class="pill-btn" data-go="#/s/1">${I.book} ${tx('Jetzt lesen')}</button>
         </div>`}
-      <div class="section-h">Vers des Tages</div>
-      <div class="card daily" id="daily"><div class="small muted">Lädt …</div></div>
-      <div class="section-h">Vers für deinen Moment</div>
-      <div class="mood-chips">${MO.MOODS.map(m => `<button data-go="#/moment/${m.id}"><span aria-hidden="true">${m.icon}</span>${h(m.label)}</button>`).join('')}</div>
+      <div class="section-h">${tx('Vers des Tages')}</div>
+      <div class="card daily" id="daily"><div class="small muted">${tx('Lädt …')}</div></div>
+      <div class="section-h">${tx('Vers für deinen Moment')}</div>
+      <div class="mood-chips">${MO.MOODS.map(m => `<button data-go="#/moment/${m.id}"><span aria-hidden="true">${m.icon}</span>${h(tx(m.label))}</button>`).join('')}</div>
       ${settings.bookmarks.length ? `
-        <div class="section-h">Lesezeichen</div>
+        <div class="section-h">${tx('Lesezeichen')}</div>
         <div class="list">${settings.bookmarks.slice(0, 5).map(b => {
           const s = Q.surah(b.s);
           return `<button class="row" data-go="#/s/${b.s}/${b.v}"><span style="color:var(--accent)">${I.markOn.replace('<svg', '<svg width="20" height="20"')}</span><div class="grow"><div class="name">${h(s.name)} ${b.s}:${b.v}</div><div class="small muted">${h(s.de)}</div></div><span class="chev">${I.right}</span></button>`;
         }).join('')}</div>
-        ${settings.bookmarks.length > 5 ? '<button class="pill-btn ghost" style="margin-top:10px" data-act="all-marks">Alle Lesezeichen</button>' : ''}` : ''}
+        ${settings.bookmarks.length > 5 ? `<button class="pill-btn ghost" style="margin-top:10px" data-act="all-marks">${tx('Alle Lesezeichen')}</button>` : ''}` : ''}
       <div class="section-h">Quran</div>
-      <label class="search">${I.search}<input id="q" type="search" placeholder="Sure suchen oder z. B. 2:255" value="${h(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
-      <div class="seg" style="margin-bottom:12px"><button data-list="surah" class="${settings.listMode !== 'juz' ? 'on' : ''}">Suren</button><button data-list="juz" class="${settings.listMode === 'juz' ? 'on' : ''}">Juz</button></div>
+      <label class="search">${I.search}<input id="q" type="search" placeholder="${tx('Sure suchen oder z. B. 2:255')}" value="${h(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
+      <div class="seg" style="margin-bottom:12px"><button data-list="surah" class="${settings.listMode !== 'juz' ? 'on' : ''}">${tx('Suren')}</button><button data-list="juz" class="${settings.listMode === 'juz' ? 'on' : ''}">Juz</button></div>
       <div id="list"></div>
     </main>`;
   fillList();
@@ -149,17 +151,17 @@ function fillList() {
   let html = '';
   if (ref) {
     const s = Q.surah(ref.s);
-    html += `<div class="list" style="margin-bottom:10px"><button class="row" data-go="#/s/${ref.s}/${ref.v}"><div class="badge"><span>${ref.s}</span></div><div class="grow"><div class="name">Gehe zu ${h(s.name)}, Vers ${ref.v}</div><div class="small muted">${h(s.de)}</div></div><span class="chev">${I.right}</span></button></div>`;
+    html += `<div class="list" style="margin-bottom:10px"><button class="row" data-go="#/s/${ref.s}/${ref.v}"><div class="badge"><span>${ref.s}</span></div><div class="grow"><div class="name">${tx('Gehe zu {s}, Vers {v}', { s: h(s.name), v: ref.v })}</div><div class="small muted">${h(s.de)}</div></div><span class="chev">${I.right}</span></button></div>`;
   }
   if (settings.listMode === 'juz' && !q) {
     html += '<div class="list">' + Q.juzStarts().map(([s, v], i) => {
       const su = Q.surah(s);
-      return `<button class="row" data-go="#/s/${s}/${v}"><div class="badge"><span>${i + 1}</span></div><div class="grow"><div class="name">Juz ${i + 1}</div><div class="small muted">beginnt bei ${h(su.name)} ${s}:${v}</div></div><span class="chev">${I.right}</span></button>`;
+      return `<button class="row" data-go="#/s/${s}/${v}"><div class="badge"><span>${i + 1}</span></div><div class="grow"><div class="name">Juz ${i + 1}</div><div class="small muted">${tx('beginnt bei {s}', { s: `${h(su.name)} ${s}:${v}` })}</div></div><span class="chev">${I.right}</span></button>`;
     }).join('') + '</div>';
   } else {
     const nq = norm(q);
-    const items = Q.surahs().filter(s => !q || ref || String(s.n) === q || norm(s.name).includes(nq) || norm(s.de).includes(nq) || norm(s.en).includes(nq) || norm(s.ar).includes(nq));
-    html += items.length ? '<div class="list">' + items.map(surahRow).join('') + '</div>' : (ref ? '' : '<div class="card empty muted">Keine Sure gefunden.</div>');
+    const items = Q.surahs().filter(s => !q || ref || String(s.n) === q || norm(s.name).includes(nq) || norm(s.de).includes(nq) || norm(s.deName).includes(nq) || norm(s.en).includes(nq) || norm(s.ar).includes(nq));
+    html += items.length ? '<div class="list">' + items.map(surahRow).join('') + '</div>' : (ref ? '' : `<div class="card empty muted">${tx('Keine Sure gefunden.')}</div>`);
   }
   box.innerHTML = html;
 }
@@ -167,7 +169,7 @@ function fillList() {
 const surahRow = s => `
   <button class="row" data-go="#/s/${s.n}">
     <div class="badge"><span>${s.n}</span></div>
-    <div class="grow"><div class="name">${h(s.name)}</div><div class="small muted">${h(s.de)} · ${s.verses} Verse · ${s.place}</div></div>
+    <div class="grow"><div class="name">${h(s.name)}</div><div class="small muted">${h(s.de)} · ${plural(s.verses, '{n} Vers', '{n} Verse')} · ${s.place}</div></div>
     <div class="ar-name">${h(s.ar.replace(/^سُوْرَةُ\s*/, ''))}</div>
   </button>`;
 
@@ -176,19 +178,19 @@ async function renderReader(n, startV) {
   const s = Q.surah(n);
   app.innerHTML = `
     <header class="reader-head">
-      <button class="icon-btn" data-act="back" aria-label="Zurück">${I.back}</button>
-      <div class="t"><b>${h(s.name)}</b><span>${h(s.de)} · ${s.verses} Verse</span></div>
-      <button class="icon-btn" data-act="reader-settings" aria-label="Anzeige">${I.text}</button>
-      <button class="icon-btn ${A.state.s === n && A.state.playing ? 'on' : ''}" id="play-surah" aria-label="Sure abspielen">${A.state.s === n && A.state.playing ? I.pause : I.play}</button>
+      <button class="icon-btn" data-act="back" aria-label="${tx('Zurück')}">${I.back}</button>
+      <div class="t"><b>${h(s.name)}</b><span>${h(s.de)} · ${plural(s.verses, '{n} Vers', '{n} Verse')}</span></div>
+      <button class="icon-btn" data-act="reader-settings" aria-label="${tx('Anzeige')}">${I.text}</button>
+      <button class="icon-btn ${A.state.s === n && A.state.playing ? 'on' : ''}" id="play-surah" aria-label="${tx('Sure abspielen')}">${A.state.s === n && A.state.playing ? I.pause : I.play}</button>
     </header>
     <main class="screen" style="padding-top:0">
       <div class="surah-banner">
         <div class="ar">${h(s.ar)}</div>
         <div class="de">${h(s.name)}</div>
-        <div class="meta">${h(s.de)} · ${s.place} · ${s.verses} Verse · Juz ${s.juz}</div>
+        <div class="meta">${h(s.de)} · ${s.place} · ${plural(s.verses, '{n} Vers', '{n} Verse')} · Juz ${s.juz}</div>
       </div>
       ${n !== 1 && n !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
-      <div id="verses"><div class="loading">Lade Sure …</div></div>
+      <div id="verses"><div class="loading">${tx('Lade Sure …')}</div></div>
     </main>`;
   const myRoute = location.hash;
   const ed = settings.edition;
@@ -203,7 +205,7 @@ async function renderReader(n, startV) {
     ]);
   } catch {
     if (location.hash !== myRoute) return;
-    document.getElementById('verses').innerHTML = `<div class="card empty"><p>Die Sure konnte nicht geladen werden.</p><p class="small muted">${navigator.onLine ? 'Bitte gleich nochmal versuchen.' : 'Kein Internet. Speichere den Quran unter „Mehr → Offline speichern“, dann geht es auch ohne Netz.'}</p><button class="pill-btn" data-act="reload">Nochmal</button></div>`;
+    document.getElementById('verses').innerHTML = `<div class="card empty"><p>${tx('Die Sure konnte nicht geladen werden.')}</p><p class="small muted">${navigator.onLine ? tx('Bitte gleich nochmal versuchen.') : tx('Kein Internet. Speichere den Quran unter „Mehr → Offline speichern“, dann geht es auch ohne Netz.')}</p><button class="pill-btn" data-act="reload">${tx('Nochmal')}</button></div>`;
     return;
   }
   if (location.hash !== myRoute) return;
@@ -215,9 +217,9 @@ async function renderReader(n, startV) {
       <article class="verse ${A.state.s === n && A.state.v === v && !A.state.basmala ? 'active' : ''}" id="v${v}" data-v="${v}">
         <div class="v-top">
           <span class="v-no">${n}:${v}</span>
-          <button class="v-act" data-play="${v}" aria-label="Vers ${v} abspielen">${I.play}</button>
-          <button class="v-act ${marks.has(v) ? 'on' : ''}" data-mark="${v}" aria-label="Lesezeichen">${marks.has(v) ? I.markOn : I.mark}</button>
-          <button class="v-act" data-share="${v}" aria-label="Teilen">${I.share}</button>
+          <button class="v-act" data-play="${v}" aria-label="${tx('Vers {v} abspielen', { v })}">${I.play}</button>
+          <button class="v-act ${marks.has(v) ? 'on' : ''}" data-mark="${v}" aria-label="${tx('Lesezeichen')}">${marks.has(v) ? I.markOn : I.mark}</button>
+          <button class="v-act" data-share="${v}" aria-label="${tx('Teilen')}">${I.share}</button>
         </div>
         <div class="v-ar" lang="ar">${h(t)} <span class="v-end">﴿${Q.arNum(v)}﴾</span></div>
         ${tr ? `<div class="v-tr">${h(tr[i])}</div>` : ''}
@@ -229,7 +231,7 @@ async function renderReader(n, startV) {
       ${n > 1 ? `<button class="pill-btn ghost" data-go="#/s/${n - 1}">← ${h(Q.surah(n - 1).name)}</button>` : ''}
       ${n < 114 ? `<button class="pill-btn ghost" data-go="#/s/${n + 1}">${h(Q.surah(n + 1).name)} →</button>` : ''}
     </div>
-    <p class="hint" style="text-align:center">Arabischer Text: Tanzil Project (tanzil.net) · Lautschrift: Ayat${tl && info ? `<br>Übersetzung: ${h(info.a)} (${h(Q.langName({ c: info.code, l: info.lang }).de)}) · Quelle: QuranEnc.com, Version ${h(info.v)}` : ''}</p>`;
+    <p class="hint" style="text-align:center">${tx('Arabischer Text: Tanzil Project (tanzil.net) · Lautschrift: Ayat')}${tl && info ? `<br>${tx('Übersetzung: {a} ({l}) · Quelle: QuranEnc.com, Version {v}', { a: h(info.a), l: h(Q.langName({ c: info.code, l: info.lang }).de), v: h(info.v) })}` : ''}</p>`;
 
   if (startV > 1) {
     const el = document.getElementById('v' + startV);
@@ -264,7 +266,7 @@ function toggleMark(s, v, btn) {
   else settings.bookmarks.unshift({ s, v, t: Date.now() });
   save();
   if (btn) { btn.classList.toggle('on', i < 0); btn.innerHTML = i < 0 ? I.markOn : I.mark; }
-  toast(i < 0 ? 'Lesezeichen gesetzt' : 'Lesezeichen entfernt');
+  toast(i < 0 ? tx('Lesezeichen gesetzt') : tx('Lesezeichen entfernt'));
 }
 
 // ---------- Vers für deinen Moment ----------
@@ -273,16 +275,16 @@ async function renderMoment(id) {
   const info = Q.editionInfo(settings.edition);
   app.innerHTML = `
     <header class="reader-head">
-      <button class="icon-btn" data-act="back" aria-label="Zurück">${I.back}</button>
-      <div class="t"><b>${h(m.label)}</b><span>Vers für deinen Moment</span></div>
+      <button class="icon-btn" data-act="back" aria-label="${tx('Zurück')}">${I.back}</button>
+      <div class="t"><b>${h(tx(m.label))}</b><span>${tx('Vers für deinen Moment')}</span></div>
       <span style="width:40px"></span>
     </header>
     <main class="screen" style="padding-top:12px">
-      <p class="hint" style="margin-top:0;font-size:15px"><span aria-hidden="true">${m.icon}</span> ${h(m.intro)}</p>
-      <div id="mo-list"><div class="card"><div class="small muted">Lädt …</div></div></div>
-      <div class="section-h">Andere Momente</div>
-      <div class="mood-chips">${MO.MOODS.filter(x => x.id !== id).map(x => `<button data-go="#/moment/${x.id}"><span aria-hidden="true">${x.icon}</span>${h(x.label)}</button>`).join('')}</div>
-      <p class="hint" style="text-align:center">Auswahl der Verse: Ayat · Arabischer Text: Tanzil Project${info ? ` · Übersetzung: ${h(info.a)}, Quelle: QuranEnc.com` : ''}</p>
+      <p class="hint" style="margin-top:0;font-size:15px"><span aria-hidden="true">${m.icon}</span> ${h(tx(m.intro))}</p>
+      <div id="mo-list"><div class="card"><div class="small muted">${tx('Lädt …')}</div></div></div>
+      <div class="section-h">${tx('Andere Momente')}</div>
+      <div class="mood-chips">${MO.MOODS.filter(x => x.id !== id).map(x => `<button data-go="#/moment/${x.id}"><span aria-hidden="true">${x.icon}</span>${h(tx(x.label))}</button>`).join('')}</div>
+      <p class="hint" style="text-align:center">${tx('Auswahl der Verse: Ayat · Arabischer Text: Tanzil Project')}${info ? ` · ${tx('Übersetzung: {a}, Quelle: QuranEnc.com', { a: h(info.a) })}` : ''}</p>
     </main>`;
   const list = document.getElementById('mo-list');
   try {
@@ -299,13 +301,13 @@ async function renderMoment(id) {
         ${tr ? `<div class="say-tl" dir="${info?.d === 'rtl' ? 'rtl' : 'ltr'}">${h(vs(r).map(v => tr[r.s][v - 1]).join(' '))}</div>` : ''}
         <div class="small muted" style="margin-top:6px">${h(Q.surah(r.s).name)} ${r.s}:${r.from}${r.to > r.from ? '–' + r.to : ''}</div>
         <div class="daily-act">
-          <button class="pill-btn ghost" data-mo-play="${r.s}|${r.from}|${r.to}">${I.play} Anhören</button>
-          <button class="pill-btn ghost" data-card="${r.s}|${r.from}">${I.share} Bild</button>
+          <button class="pill-btn ghost" data-mo-play="${r.s}|${r.from}|${r.to}">${I.play} ${tx('Anhören')}</button>
+          <button class="pill-btn ghost" data-card="${r.s}|${r.from}">${I.share} ${tx('Bild')}</button>
           <button class="pill-btn ghost" data-go="#/s/${r.s}/${r.from}">${I.book}</button>
         </div>
       </div>`).join('');
   } catch {
-    if (list.isConnected) list.innerHTML = `<div class="card empty"><p>Die Verse konnten nicht geladen werden.</p><p class="small muted">${navigator.onLine ? 'Bitte gleich nochmal versuchen.' : 'Kein Internet. Speichere den Quran unter „Mehr → Offline speichern“.'}</p></div>`;
+    if (list.isConnected) list.innerHTML = `<div class="card empty"><p>${tx('Die Verse konnten nicht geladen werden.')}</p><p class="small muted">${navigator.onLine ? tx('Bitte gleich nochmal versuchen.') : tx('Kein Internet. Speichere den Quran unter „Mehr → Offline speichern“.')}</p></div>`;
   }
 }
 
@@ -325,22 +327,22 @@ async function fillDaily() {
       ${tr ? `<div class="say-tl" dir="${info?.d === 'rtl' ? 'rtl' : 'ltr'}">${h(tr[v - 1])}</div>` : ''}
       <div class="small muted" style="margin-top:6px">${h(Q.surah(s).name)} ${s}:${v}</div>
       <div class="daily-act">
-        <button class="pill-btn" data-card="${s}|${v}">Als Bild teilen</button>
-        <button class="pill-btn ghost" data-go="#/s/${s}/${v}">${I.book} Lesen</button>
+        <button class="pill-btn" data-card="${s}|${v}">${tx('Als Bild teilen')}</button>
+        <button class="pill-btn ghost" data-go="#/s/${s}/${v}">${I.book} ${tx('Lesen')}</button>
       </div>`;
   } catch {
-    if (box.isConnected) box.innerHTML = '<div class="small muted">Offline – der Vers des Tages braucht einmal Internet.</div>';
+    if (box.isConnected) box.innerHTML = `<div class="small muted">${tx('Offline – der Vers des Tages braucht einmal Internet.')}</div>`;
   }
 }
 
 // Vers als Bildkarte: Vorschau, Farbe wählen, teilen
 async function cardSheet(s, v) {
   let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'gold';
-  openSheet('Vers als Bild', `
-    <div class="card-prev"><div class="loading">Bild wird erstellt …</div></div>
-    <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-theme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="Farbe ${h(t.name)}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
-    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-card-share>Teilen</button>
-    <p class="hint">Das Bild zeigt den arabischen Vers und die Lautschrift. Es passt genau in einen WhatsApp- oder Instagram-Status.</p>`, async sheet => {
+  openSheet(tx('Vers als Bild'), `
+    <div class="card-prev"><div class="loading">${tx('Bild wird erstellt …')}</div></div>
+    <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-theme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="${tx('Farbe {c}', { c: h(tx(t.name)) })}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
+    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-card-share>${tx('Teilen')}</button>
+    <p class="hint">${tx('Das Bild zeigt den arabischen Vers und die Lautschrift. Es passt genau in einen WhatsApp- oder Instagram-Status.')}</p>`, async sheet => {
     let canvas = null;
     const prev = sheet.querySelector('.card-prev');
     const paint = async () => {
@@ -348,9 +350,9 @@ async function cardSheet(s, v) {
       try {
         canvas = await CD.draw(s, v, theme);
         if (!sheet.isConnected) return;
-        prev.innerHTML = `<img alt="Vorschau der Vers-Karte ${s}:${v}" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
+        prev.innerHTML = `<img alt="${tx('Vorschau der Vers-Karte {r}', { r: `${s}:${v}` })}" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
       } catch {
-        prev.innerHTML = '<div class="small muted">Offline – das Bild braucht den Vers einmal aus dem Internet.</div>';
+        prev.innerHTML = `<div class="small muted">${tx('Offline – das Bild braucht den Vers einmal aus dem Internet.')}</div>`;
       }
       prev.classList.remove('busy');
     };
@@ -365,8 +367,8 @@ async function cardSheet(s, v) {
       }
       if (e.target.closest('[data-card-share]') && canvas) {
         const r = await CD.share(canvas, s, v);
-        if (r === 'downloaded') toast('Bild gespeichert');
-        if (r === 'failed') toast('Teilen nicht möglich');
+        if (r === 'downloaded') toast(tx('Bild gespeichert'));
+        if (r === 'failed') toast(tx('Teilen nicht möglich'));
       }
     });
     paint();
@@ -374,10 +376,10 @@ async function cardSheet(s, v) {
 }
 
 function shareChoice(s, v) {
-  openSheet(`Vers ${s}:${v} teilen`, `
+  openSheet(tx('Vers {r} teilen', { r: `${s}:${v}` }), `
     <div class="list">
-      <button class="set" data-card="${s}|${v}"><div class="grow">Als Bild<div class="small muted">Schöne Karte für den Status</div></div></button>
-      <button class="set" data-share-text="${s}|${v}"><div class="grow">Als Text<div class="small muted">Arabisch, Lautschrift und Übersetzung</div></div></button>
+      <button class="set" data-card="${s}|${v}"><div class="grow">${tx('Als Bild')}<div class="small muted">${tx('Schöne Karte für den Status')}</div></div></button>
+      <button class="set" data-share-text="${s}|${v}"><div class="grow">${tx('Als Text')}<div class="small muted">${tx('Arabisch, Lautschrift und Übersetzung')}</div></div></button>
     </div>`);
 }
 
@@ -386,14 +388,14 @@ async function shareVerse(s, v) {
   const [ar, tr, tl] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s).catch(() => null), Q.editionInfo(settings.edition) ? Q.chapter(settings.edition, s).catch(() => null) : null]);
   const text = [ar[v - 1], tr?.[v - 1], tl?.[v - 1], `— ${su.name} ${s}:${v}`].filter(Boolean).join('\n\n');
   if (navigator.share) { try { await navigator.share({ text }); } catch { /* abgebrochen */ } return; }
-  try { await navigator.clipboard.writeText(text); toast('Vers kopiert'); } catch { toast('Teilen nicht möglich'); }
+  try { await navigator.clipboard.writeText(text); toast(tx('Vers kopiert')); } catch { toast(tx('Teilen nicht möglich')); }
 }
 
 async function shareApp() {
   const url = 'https://ayat-quran.github.io/';
-  const text = 'Ayat – Quran lesen und hören mit Lautschrift und Übersetzung, Gebetszeiten, Qibla und Beten lernen. Kostenlos:';
+  const text = tx('Ayat – Quran lesen und hören mit Lautschrift und Übersetzung, Gebetszeiten, Qibla und Beten lernen. Kostenlos:');
   if (navigator.share) { try { await navigator.share({ title: 'Ayat', text, url }); } catch { /* abgebrochen */ } return; }
-  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link kopiert'); } catch { toast('Teilen nicht möglich'); }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast(tx('Link kopiert')); } catch { toast(tx('Teilen nicht möglich')); }
 }
 // ---------- Hören ----------
 function renderListen() {
@@ -402,30 +404,30 @@ function renderListen() {
   const cur = st.s ? Q.surah(st.s) : null;
   app.innerHTML = `
     <main class="screen">
-      <h1 class="title">Hören</h1>
+      <h1 class="title">${tx('Hören')}</h1>
       <div class="hero">
-        <div class="label">${cur ? (st.playing ? 'Läuft gerade' : 'Pausiert') : 'Rezitation'}</div>
-        <div class="big">${cur ? h(cur.name) : 'Wähle eine Sure'}</div>
-        <div class="meta">${cur ? (st.basmala ? 'Basmala' : `Vers ${st.v} von ${cur.verses}`) + ' · ' : ''}${h(rec)}</div>
+        <div class="label">${cur ? (st.playing ? tx('Läuft gerade') : tx('Pausiert')) : tx('Rezitation')}</div>
+        <div class="big">${cur ? h(cur.name) : tx('Wähle eine Sure')}</div>
+        <div class="meta">${cur ? (st.basmala ? 'Basmala' : tx('Vers {v} von {n}', { v: st.v, n: cur.verses })) + ' · ' : ''}${h(rec)}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="pill-btn" data-act="pick-reciter">${I.head} Rezitator</button>
-          ${cur ? `<button class="pill-btn ghost" style="color:var(--hi)" data-go="#/s/${st.s}/${st.v || 1}">${I.book} Mitlesen</button>` : ''}
+          <button class="pill-btn" data-act="pick-reciter">${I.head} ${tx('Rezitator')}</button>
+          ${cur ? `<button class="pill-btn ghost" style="color:var(--hi)" data-go="#/s/${st.s}/${st.v || 1}">${I.book} ${tx('Mitlesen')}</button>` : ''}
         </div>
       </div>
-      <div class="section-h">Wiederholen</div>
+      <div class="section-h">${tx('Wiederholen')}</div>
       <div class="seg" id="rep">
-        <button data-rep="off" class="${st.repeat === 'off' ? 'on' : ''}">Aus</button>
-        <button data-rep="verse" class="${st.repeat === 'verse' ? 'on' : ''}">Vers</button>
-        <button data-rep="surah" class="${st.repeat === 'surah' ? 'on' : ''}">Ganze Sure</button>
+        <button data-rep="off" class="${st.repeat === 'off' ? 'on' : ''}">${tx('Aus')}</button>
+        <button data-rep="verse" class="${st.repeat === 'verse' ? 'on' : ''}">${tx('Vers')}</button>
+        <button data-rep="surah" class="${st.repeat === 'surah' ? 'on' : ''}">${tx('Ganze Sure')}</button>
       </div>
-      <div class="section-h">Suren</div>
+      <div class="section-h">${tx('Suren')}</div>
       <div class="list">${Q.surahs().map(s => `
         <button class="row ${st.s === s.n ? 'playing' : ''}" data-listen="${s.n}">
           <div class="badge"><span>${s.n}</span></div>
-          <div class="grow"><div class="name">${h(s.name)}</div><div class="small muted">${h(s.de)} · ${s.verses} Verse</div></div>
+          <div class="grow"><div class="name">${h(s.name)}</div><div class="small muted">${h(s.de)} · ${plural(s.verses, '{n} Vers', '{n} Verse')}</div></div>
           <span style="color:var(--accent);width:22px">${st.s === s.n && st.playing ? I.pause : I.play}</span>
         </button>`).join('')}</div>
-      <p class="hint">Audio braucht Internet. Bei gesperrtem Bildschirm kann iOS die Wiedergabe nach einem Vers anhalten. Dann einfach im Sperrbildschirm auf Play tippen.</p>
+      <p class="hint">${tx('Audio braucht Internet. Bei gesperrtem Bildschirm kann iOS die Wiedergabe nach einem Vers anhalten. Dann einfach im Sperrbildschirm auf Play tippen.')}</p>
     </main>`;
 }
 
@@ -436,11 +438,11 @@ function renderPlayer() {
   const s = Q.surah(st.s);
   playerEl.innerHTML = `
     <div class="mini">
-      <div class="grow" data-go="#/s/${st.s}/${st.v || 1}"><b>${h(s.name)} · ${st.basmala ? 'Basmala' : 'Vers ' + st.v}</b><span>${st.error ? h(st.error) : st.loading ? 'Lädt …' : h((Q.RECITERS.find(r => r[0] === settings.reciter) || Q.RECITERS[0])[1])}</span></div>
-      <button data-pl="prev" aria-label="Zurück">${I.prevI}</button>
-      <button class="main" data-pl="toggle" aria-label="${st.playing ? 'Pause' : 'Abspielen'}">${st.playing ? I.pause : I.play}</button>
-      <button data-pl="next" aria-label="Weiter">${I.nextI}</button>
-      <button data-pl="stop" aria-label="Schließen">${I.close}</button>
+      <div class="grow" data-go="#/s/${st.s}/${st.v || 1}"><b>${h(s.name)} · ${st.basmala ? 'Basmala' : tx('Vers {v}', { v: st.v })}</b><span>${st.error ? h(tx(st.error)) : st.loading ? tx('Lädt …') : h((Q.RECITERS.find(r => r[0] === settings.reciter) || Q.RECITERS[0])[1])}</span></div>
+      <button data-pl="prev" aria-label="${tx('Zurück')}">${I.prevI}</button>
+      <button class="main" data-pl="toggle" aria-label="${st.playing ? tx('Pause') : tx('Abspielen')}">${st.playing ? I.pause : I.play}</button>
+      <button data-pl="next" aria-label="${tx('Weiter')}">${I.nextI}</button>
+      <button data-pl="stop" aria-label="${tx('Schließen')}">${I.close}</button>
       <div class="prog"><i id="prog"></i></div>
     </div>`;
 }
@@ -470,7 +472,7 @@ let heading = null;
 function extraCards() {
   const r = RM.cardText();
   const l = PT.learned(), t = PT.total();
-  return `<button class="learn-card" data-go="#/path"><div class="lc-pose lc-txt">${l ? Math.round(l / t * 100) + '%' : I.book}</div><div class="grow"><b>Quran fürs Gebet lernen</b><span>${l ? `${l} von ${t} Versen gelernt` : 'Al-Fatiha und kurze Suren, Vers für Vers'}</span></div><span class="chev">${I.right}</span></button>`
+  return `<button class="learn-card" data-go="#/path"><div class="lc-pose lc-txt">${l ? Math.round(l / t * 100) + '%' : I.book}</div><div class="grow"><b>${tx('Quran fürs Gebet lernen')}</b><span>${l ? tx('{l} von {t} Versen gelernt', { l, t }) : tx('Al-Fatiha und kurze Suren, Vers für Vers')}</span></div><span class="chev">${I.right}</span></button>`
     + (r ? `<button class="learn-card" data-go="#/ramadan"><div class="lc-pose lc-txt">☾</div><div class="grow"><b>${h(r.title)}</b><span>${h(r.sub)}</span></div><span class="chev">${I.right}</span></button>` : '');
 }
 
@@ -479,15 +481,15 @@ function renderPrayer() {
   if (!loc) {
     app.innerHTML = `
       <main class="screen">
-        <h1 class="title">Gebet</h1>
+        <h1 class="title">${tx('Gebet')}</h1>
         <div class="card empty">
           ${I.moon}
-          <h2>Gebetszeiten &amp; Qibla</h2>
-          <p class="muted">Für die Gebetszeiten und die Richtung nach Mekka braucht die App einmal deinen Standort. Die Zeiten werden danach direkt auf dem iPhone berechnet, auch ohne Internet.</p>
-          <button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button>
+          <h2>${tx('Gebetszeiten &amp; Qibla')}</h2>
+          <p class="muted">${tx('Für die Gebetszeiten und die Richtung nach Mekka braucht die App einmal deinen Standort. Die Zeiten werden danach direkt auf dem iPhone berechnet, auch ohne Internet.')}</p>
+          <button class="pill-btn" data-act="locate">${I.loc} ${tx('Standort verwenden')}</button>
           <p class="small err" id="loc-err"></p>
         </div>
-        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>${extraCards()}
+        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       </main>`;
     return;
   }
@@ -495,30 +497,30 @@ function renderPrayer() {
   const t = P.times(now);
   const nx = P.nextPrayer(now);
   const q = P.qibla();
-  const method = (P.METHODS.find(m => m[0] === settings.method) || P.METHODS[0])[1];
+  const method = tx((P.METHODS.find(m => m[0] === settings.method) || P.METHODS[0])[1]);
   app.innerHTML = `
     <main class="screen">
-      <h1 class="title">Gebet</h1>
+      <h1 class="title">${tx('Gebet')}</h1>
       <p class="sub-title">${h(loc.name || `${loc.lat}, ${loc.lng}`)} · ${h(P.hijri(now))}</p>
       <div class="hero prayer-hero">
-        <div class="label">Nächstes Gebet${nx.tomorrow ? ' (morgen)' : ''}</div>
-        <div class="big" style="font-size:28px">${h(nx.de)} <span class="ar" style="font-size:24px">${nx.ar}</span></div>
+        <div class="label">${nx.tomorrow ? tx('Nächstes Gebet (morgen)') : tx('Nächstes Gebet')}</div>
+        <div class="big" style="font-size:28px">${h(tx(nx.de))} <span class="ar" style="font-size:24px">${nx.ar}</span></div>
         <div class="big num" id="countdown">–</div>
-        <div class="meta">um ${fmtTime(nx.at)} Uhr</div>
+        <div class="meta">${tx('um {t} Uhr', { t: fmtTime(nx.at) })}</div>
       </div>
-      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>Beten lernen</b><span>Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen</span></div><span class="chev">${I.right}</span></button>${extraCards()}
-      <div class="section-h">Heute <button data-act="prayer-settings">${h(method)}</button></div>
+      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
+      <div class="section-h">${tx('Heute')} <button data-act="prayer-settings">${h(method)}</button></div>
       <div class="list times">${P.PRAYERS.map(([k, de, ar]) => `
         <div class="t-row ${nx.key === k && !nx.tomorrow ? 'next' : t[k] < now ? 'past' : ''}">
           <span class="dot"></span>
-          <div class="n">${de}<small>${ar}</small></div>
+          <div class="n">${tx(de)}<small>${ar}</small></div>
           <div class="v">${fmtTime(t[k])}</div>
         </div>`).join('')}</div>
       <div class="section-h">Qibla</div>
       <div class="card">
         <div class="compass-wrap">
           <div class="compass" id="compass">
-            <div class="dial" id="dial">${['N', 'O', 'S', 'W'].map((d, i) => `<span style="transform:rotate(${i * 90}deg)">${d}</span>`).join('')}</div>
+            <div class="dial" id="dial">${[tx('N'), tx('O'), tx('S'), tx('W')].map((d, i) => `<span style="transform:rotate(${i * 90}deg)">${d}</span>`).join('')}</div>
             <div class="needle" id="needle" style="transform:rotate(${q}deg)">
               <svg viewBox="0 0 48 110"><path d="M24 0 40 34H30v62H18V34H8z" fill="var(--accent)"/><rect x="14" y="40" width="20" height="16" rx="2" fill="#111" transform="translate(0 0)"/><path d="M14 44h20" stroke="#c8a24a" stroke-width="2"/></svg>
             </div>
@@ -526,16 +528,16 @@ function renderPrayer() {
           </div>
         </div>
         <div class="qibla-info">
-          <b class="num">${Math.round(q)}°</b> <span class="muted">von Norden</span>
-          <div class="small muted" id="compass-hint">Tippe auf „Kompass starten“ und halte das iPhone flach.</div>
-          <button class="pill-btn" style="margin-top:12px" data-act="compass">Kompass starten</button>
+          <b class="num">${Math.round(q)}°</b> <span class="muted">${tx('von Norden')}</span>
+          <div class="small muted" id="compass-hint">${tx('Tippe auf „Kompass starten“ und halte das iPhone flach.')}</div>
+          <button class="pill-btn" style="margin-top:12px" data-act="compass">${tx('Kompass starten')}</button>
         </div>
       </div>
       <div style="display:flex;gap:10px;margin-top:14px">
-        <button class="pill-btn ghost" data-act="locate">${I.loc} Standort aktualisieren</button>
+        <button class="pill-btn ghost" data-act="locate">${I.loc} ${tx('Standort aktualisieren')}</button>
       </div>
       <p class="small err" id="loc-err"></p>
-      <p class="hint">Die Zeiten werden nach der Methode „${h(method)}“ berechnet${P.PRAYERS.some(([k]) => +(settings.adj?.[k] || 0)) ? ', mit deinen Korrekturen' : ''}. Weicht deine Moschee ab, tippe oben rechts auf die Methode und pass die Minuten an.</p>
+      <p class="hint">${P.PRAYERS.some(([k]) => +(settings.adj?.[k] || 0)) ? tx('Die Zeiten werden nach der Methode „{m}“ berechnet, mit deinen Korrekturen.', { m: h(method) }) : tx('Die Zeiten werden nach der Methode „{m}“ berechnet.', { m: h(method) })} ${tx('Weicht deine Moschee ab, tippe oben rechts auf die Methode und pass die Minuten an.')}</p>
     </main>`;
   const tick = () => {
     const cd = document.getElementById('countdown');
@@ -565,7 +567,7 @@ function onOrient(e) {
   document.getElementById('needle').style.transform = `rotate(${q - hd}deg)`;
   const diff = Math.abs(((q - hd + 540) % 360) - 180);
   document.getElementById('compass').classList.toggle('aligned', diff < 5);
-  document.getElementById('compass-hint').textContent = diff < 5 ? 'Du schaust Richtung Qibla ✓' : `Dreh dich ${Math.round(diff)}° ${((q - hd + 360) % 360) < 180 ? 'nach rechts' : 'nach links'}.`;
+  document.getElementById('compass-hint').textContent = diff < 5 ? tx('Du schaust Richtung Qibla ✓') : (((q - hd + 360) % 360) < 180 ? tx('Dreh dich {d}° nach rechts.', { d: Math.round(diff) }) : tx('Dreh dich {d}° nach links.', { d: Math.round(diff) }));
 }
 function attachCompass() {
   const ev = 'ondeviceorientationabsolute' in window ? 'deviceorientationabsolute' : 'deviceorientation';
@@ -576,12 +578,12 @@ async function startCompass() {
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       const r = await DeviceOrientationEvent.requestPermission();
-      if (r !== 'granted') return toast('Kompass nicht erlaubt');
+      if (r !== 'granted') return toast(tx('Kompass nicht erlaubt'));
     }
-  } catch { return toast('Kompass nicht verfügbar'); }
+  } catch { return toast(tx('Kompass nicht verfügbar')); }
   compassOn = true;
   attachCompass();
-  setTimeout(() => { if (heading === null) { const el = document.getElementById('compass-hint'); if (el) el.textContent = 'Kein Kompass gefunden. Auf dem iPhone funktioniert er, am Computer nicht.'; } }, 2500);
+  setTimeout(() => { if (heading === null) { const el = document.getElementById('compass-hint'); if (el) el.textContent = tx('Kein Kompass gefunden. Auf dem iPhone funktioniert er, am Computer nicht.'); } }, 2500);
 }
 
 // ---------- Moscheen ----------
@@ -590,12 +592,12 @@ function renderMosques() {
   const loc = settings.loc;
   app.innerHTML = `
     <main class="screen">
-      <h1 class="title">Moscheen</h1>
-      ${loc ? `<p class="sub-title">in der Nähe von ${h(loc.name || `${loc.lat}, ${loc.lng}`)}</p>` : ''}
-      <div id="m-list" style="margin-top:14px">${loc ? '<div class="loading">Suche Moscheen …</div>' : `
-        <div class="card empty">${I.mosque}<h2>Moscheen in deiner Nähe</h2><p class="muted">Weltweit, egal wo du gerade bist. Dafür braucht die App deinen Standort.</p><button class="pill-btn" data-act="locate">${I.loc} Standort verwenden</button><p class="small err" id="loc-err"></p></div>`}</div>
-      ${loc ? `<button class="pill-btn ghost" style="margin-top:14px" data-act="locate-mosques">${I.loc} Standort aktualisieren</button><p class="small err" id="loc-err"></p>` : ''}
-      <p class="hint" id="m-src">Moschee-Daten: Overture Maps Foundation. Kleinere Moscheen und Gebetsräume fehlen manchmal. Tippe auf eine Moschee für die Route.</p>
+      <h1 class="title">${tx('Moscheen')}</h1>
+      ${loc ? `<p class="sub-title">${tx('in der Nähe von {p}', { p: h(loc.name || `${loc.lat}, ${loc.lng}`) })}</p>` : ''}
+      <div id="m-list" style="margin-top:14px">${loc ? `<div class="loading">${tx('Suche Moscheen …')}</div>` : `
+        <div class="card empty">${I.mosque}<h2>${tx('Moscheen in deiner Nähe')}</h2><p class="muted">${tx('Weltweit, egal wo du gerade bist. Dafür braucht die App deinen Standort.')}</p><button class="pill-btn" data-act="locate">${I.loc} ${tx('Standort verwenden')}</button><p class="small err" id="loc-err"></p></div>`}</div>
+      ${loc ? `<button class="pill-btn ghost" style="margin-top:14px" data-act="locate-mosques">${I.loc} ${tx('Standort aktualisieren')}</button><p class="small err" id="loc-err"></p>` : ''}
+      <p class="hint" id="m-src">${tx('Moschee-Daten: Overture Maps Foundation. Kleinere Moscheen und Gebetsräume fehlen manchmal. Tippe auf eine Moschee für die Route.')}</p>
     </main>`;
   if (!loc) return;
   const myRoute = location.hash;
@@ -606,13 +608,13 @@ function renderMosques() {
     const list = d.list.slice(0, 40);
     const far = d.radius > 50000;
     document.getElementById('m-list').innerHTML = list.length ? `
-      <div class="section-h" style="margin-top:4px">${far ? 'Keine Moschee im Umkreis von 50 km. Die nächsten:' : `${list.length} im Umkreis von ${d.radius / 1000} km`}</div>
+      <div class="section-h" style="margin-top:4px">${far ? tx('Keine Moschee im Umkreis von 50 km. Die nächsten:') : tx('{n} im Umkreis von {r} km', { n: list.length, r: d.radius / 1000 })}</div>
       <div class="list">${list.map((m, i) => `
         <button class="row mosque" data-mosque="${i}">
           <div class="badge"><span>${i + 1}</span></div>
-          <div class="grow"><div class="name">${h(m.name)}</div><div class="addr">${h(m.addr || m.nameAr || 'Adresse unbekannt')}</div></div>
+          <div class="grow"><div class="name">${h(m.name)}</div><div class="addr">${h(m.addr || m.nameAr || tx('Adresse unbekannt'))}</div></div>
           <span class="dist">${M.fmtDist(m.dist)}</span>
-        </button>`).join('')}</div>` : '<div class="card empty muted">Im Umkreis von 300 km ist keine Moschee eingetragen.</div>';
+        </button>`).join('')}</div>` : `<div class="card empty muted">${tx('Im Umkreis von 300 km ist keine Moschee eingetragen.')}</div>`;
     document.getElementById('m-list').onclick = e => {
       const b = e.target.closest('[data-mosque]');
       if (b) mosqueSheet(list[+b.dataset.mosque]);
@@ -620,7 +622,7 @@ function renderMosques() {
   }).catch(err => {
     console.error('Moscheen', err);
     if (location.hash !== myRoute) return;
-    document.getElementById('m-list').innerHTML = `<div class="card empty"><p>Die Suche hat nicht geklappt.</p><p class="small muted">${navigator.onLine ? 'Die Moschee-Daten konnten nicht geladen werden. Bitte gleich nochmal versuchen.' : 'Kein Internet. Gespeicherte Gegenden gehen auch offline.'}</p><button class="pill-btn" data-act="reload">Nochmal</button></div>`;
+    document.getElementById('m-list').innerHTML = `<div class="card empty"><p>${tx('Die Suche hat nicht geklappt.')}</p><p class="small muted">${navigator.onLine ? tx('Die Moschee-Daten konnten nicht geladen werden. Bitte gleich nochmal versuchen.') : tx('Kein Internet. Gespeicherte Gegenden gehen auch offline.')}</p><button class="pill-btn" data-act="reload">${tx('Nochmal')}</button></div>`;
   });
 }
 
@@ -628,14 +630,14 @@ function mosqueSheet(m) {
   openSheet(m.name, `
     <div class="card">
       ${m.nameAr ? `<div style="font-family:'Amiri Quran',serif;font-size:22px;direction:rtl;color:var(--accent-ink)">${h(m.nameAr)}</div>` : ''}
-      <div class="dist" style="font-size:20px">${M.fmtDist(m.dist)} entfernt</div>
+      <div class="dist" style="font-size:20px">${tx('{d} entfernt', { d: M.fmtDist(m.dist) })}</div>
       ${m.addr ? `<p style="margin:8px 0 0">${h(m.addr)}</p>` : ''}
       ${m.phone ? `<p style="margin:8px 0 0"><a href="tel:${h(m.phone.replace(/\s/g, ''))}">${h(m.phone)}</a></p>` : ''}
-      ${m.web && /^https?:\/\//.test(m.web) ? `<p style="margin:8px 0 0"><a href="${h(m.web)}" target="_blank" rel="noopener">Webseite</a></p>` : ''}
+      ${m.web && /^https?:\/\//.test(m.web) ? `<p style="margin:8px 0 0"><a href="${h(m.web)}" target="_blank" rel="noopener">${tx('Webseite')}</a></p>` : ''}
     </div>
     <div style="display:grid;gap:10px;margin-top:14px">
-      <a class="pill-btn" style="justify-content:center;text-decoration:none" href="${M.appleMaps(m)}" target="_blank" rel="noopener">Route mit Apple Karten</a>
-      <a class="pill-btn ghost" style="justify-content:center;text-decoration:none" href="${M.googleMaps(m)}" target="_blank" rel="noopener">Route mit Google Maps</a>
+      <a class="pill-btn" style="justify-content:center;text-decoration:none" href="${M.appleMaps(m)}" target="_blank" rel="noopener">${tx('Route mit Apple Karten')}</a>
+      <a class="pill-btn ghost" style="justify-content:center;text-decoration:none" href="${M.googleMaps(m)}" target="_blank" rel="noopener">${tx('Route mit Google Maps')}</a>
     </div>`);
 }
 
@@ -647,33 +649,35 @@ function renderMore() {
   const method = (P.METHODS.find(m => m[0] === settings.method) || P.METHODS[0])[1];
   app.innerHTML = `
     <main class="screen">
-      <h1 class="title">Mehr</h1>
+      <h1 class="title">${tx('Mehr')}</h1>
       <div class="share-card">
         <div class="hadith-ar" lang="ar">مَنْ دَلَّ عَلَى خَيْرٍ فَلَهُ مِثْلُ أَجْرِ فَاعِلِهِ</div>
         <div class="hadith-la">Man dalla ʿalā khayrin fa-lahū mithlu ajri fāʿilih.</div>
-        <div class="hadith-tl">„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“</div>
+        <div class="hadith-tl">${tx('„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“')}</div>
         <div class="hadith-src">Sahih Muslim 1893</div>
-        <button class="pill-btn" data-act="share-app">${I.share} Ayat teilen</button>
+        <button class="pill-btn" data-act="share-app">${I.share} ${tx('Ayat teilen')}</button>
       </div>
-      <div class="section-h">Rückblick</div>
-      <div class="list"><button class="set" data-act="recap-year"><span style="font-size:20px;width:22px;text-align:center" aria-hidden="true">🎁</span><div class="grow">Mein ${RM.now().getFullYear()} mit Ayat<div class="small muted">Deine Zahlen als Bild zum Teilen</div></div></button></div>
-      <div class="section-h">Darstellung</div>
-      <div class="list"><button class="set" data-act="appearance">${I.moon}<div class="grow">Hell, Dunkel &amp; Farbe</div><span class="val">${h(TH.MODES.find(m => m[0] === (settings.themeMode || 'system'))[1])}</span></button></div>
-      <div class="section-h">Lesen</div>
+      <div class="section-h">${tx('Rückblick')}</div>
+      <div class="list"><button class="set" data-act="recap-year"><span style="font-size:20px;width:22px;text-align:center" aria-hidden="true">🎁</span><div class="grow">${tx('Mein {y} mit Ayat', { y: RM.now().getFullYear() })}<div class="small muted">${tx('Deine Zahlen als Bild zum Teilen')}</div></div></button></div>
+      <div class="section-h">${tx('Sprache &amp; Darstellung')}</div>
+      <div class="list"><button class="set" data-act="ui-lang">${I.globe}<div class="grow">Language · Sprache · Dil</div><span class="val">${h(LG.LANGS.find(l => l[0] === LG.lang())[1])}</span></button></div>
+      <div style="height:8px"></div>
+      <div class="list"><button class="set" data-act="appearance">${I.moon}<div class="grow">${tx('Hell, Dunkel &amp; Farbe')}</div><span class="val">${h(tx(TH.MODES.find(m => m[0] === (settings.themeMode || 'system'))[1]))}</span></button></div>
+      <div class="section-h">${tx('Lesen')}</div>
       <div class="list">
-        <button class="set" data-act="pick-lang">${I.globe}<div class="grow">Sprache der Übersetzung</div><span class="val">${h(ln)}</span></button>
-        <label class="set"><span class="grow">Lautschrift anzeigen</span><input type="checkbox" class="switch" data-set="showTranslit" ${settings.showTranslit ? 'checked' : ''}></label>
-        <label class="set"><span class="grow">Übersetzung anzeigen</span><input type="checkbox" class="switch" data-set="showTrans" ${settings.showTrans ? 'checked' : ''}></label>
-        <div class="set" style="display:block"><div style="display:flex;justify-content:space-between"><span>Arabische Schriftgröße</span><span class="muted" id="ar-val">${settings.arSize}</span></div><input type="range" min="22" max="48" step="1" value="${settings.arSize}" id="ar-size"><div class="v-ar" id="ar-prev" style="margin:0">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></div>
+        <button class="set" data-act="pick-lang">${I.globe}<div class="grow">${tx('Sprache der Übersetzung')}</div><span class="val">${h(ln)}</span></button>
+        <label class="set"><span class="grow">${tx('Lautschrift anzeigen')}</span><input type="checkbox" class="switch" data-set="showTranslit" ${settings.showTranslit ? 'checked' : ''}></label>
+        <label class="set"><span class="grow">${tx('Übersetzung anzeigen')}</span><input type="checkbox" class="switch" data-set="showTrans" ${settings.showTrans ? 'checked' : ''}></label>
+        <div class="set" style="display:block"><div style="display:flex;justify-content:space-between"><span>${tx('Arabische Schriftgröße')}</span><span class="muted" id="ar-val">${settings.arSize}</span></div><input type="range" min="22" max="48" step="1" value="${settings.arSize}" id="ar-size"><div class="v-ar" id="ar-prev" style="margin:0">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div></div>
       </div>
-      <div class="section-h">Hören</div>
-      <div class="list"><button class="set" data-act="pick-reciter">${I.head}<div class="grow">Rezitator</div><span class="val">${h(rec)}</span></button></div>
-      <div class="section-h">Gebet</div>
-      <div class="list"><button class="set" data-act="prayer-settings">${I.moon}<div class="grow">Berechnung</div><span class="val">${h(method)} · ${settings.madhab === 'Hanafi' ? 'Hanafi' : 'Standard'}</span></button></div>
-      <div class="section-h">Offline</div>
-      <div class="list"><button class="set" data-act="offline">${I.cloud}<div class="grow">Quran offline speichern<div class="small muted" id="off-txt">Arabisch, Lautschrift und ${h(ln)} für alle 114 Suren</div></div></button></div>
-      <div class="section-h">Über die App</div>
-      <div class="list"><button class="set" data-act="about">${I.info}<div class="grow">Quellen &amp; Datenschutz</div></button></div>
+      <div class="section-h">${tx('Hören')}</div>
+      <div class="list"><button class="set" data-act="pick-reciter">${I.head}<div class="grow">${tx('Rezitator')}</div><span class="val">${h(rec)}</span></button></div>
+      <div class="section-h">${tx('Gebet')}</div>
+      <div class="list"><button class="set" data-act="prayer-settings">${I.moon}<div class="grow">${tx('Berechnung')}</div><span class="val">${h(tx(method))} · ${settings.madhab === 'Hanafi' ? 'Hanafi' : tx('Standard')}</span></button></div>
+      <div class="section-h">${tx('Offline')}</div>
+      <div class="list"><button class="set" data-act="offline">${I.cloud}<div class="grow">${tx('Quran offline speichern')}<div class="small muted" id="off-txt">${tx('Arabisch, Lautschrift und {l} für alle 114 Suren', { l: h(ln) })}</div></div></button></div>
+      <div class="section-h">${tx('Über die App')}</div>
+      <div class="list"><button class="set" data-act="about">${I.info}<div class="grow">${tx('Quellen &amp; Datenschutz')}</div></button></div>
       <p class="hint" style="text-align:center">Ayat · Version 1</p>
     </main>`;
   const r = document.getElementById('ar-size');
@@ -686,19 +690,19 @@ function renderMore() {
 }
 
 function langSheet() {
-  const all = Q.languages().map(l => ({ ...l, n: Q.langName(l) })).sort((a, b) => a.n.de.localeCompare(b.n.de, 'de'));
+  const all = Q.languages().map(l => ({ ...l, n: Q.langName(l) })).sort((a, b) => a.n.de.localeCompare(b.n.de, LG.lang()));
   const curInfo = Q.editionInfo(settings.edition);
   const top = ['de', 'en', 'tr', 'fr', 'bs', 'sq', 'ur', 'id'];
-  const rowHtml = l => `<button class="check-row" data-lang="${h(l.c)}|${h(l.l)}"><span class="tick">${curInfo?.lang === l.l ? '✓' : ''}</span><div class="grow"><div>${h(l.n.de)}</div>${l.n.self ? `<div class="small muted">${h(l.n.self)}</div>` : ''}</div><span class="small muted">${l.e.length > 1 ? l.e.length + ' Übersetzungen' : ''}</span></button>`;
-  openSheet(`Sprache (${all.length})`, `
-    <label class="search">${I.search}<input id="lq" type="search" placeholder="Sprache suchen" autocomplete="off"></label>
+  const rowHtml = l => `<button class="check-row" data-lang="${h(l.c)}|${h(l.l)}"><span class="tick">${curInfo?.lang === l.l ? '✓' : ''}</span><div class="grow"><div>${h(l.n.de)}</div>${l.n.self ? `<div class="small muted">${h(l.n.self)}</div>` : ''}</div><span class="small muted">${l.e.length > 1 ? tx('{n} Übersetzungen', { n: l.e.length }) : ''}</span></button>`;
+  openSheet(tx('Sprache ({n})', { n: all.length }), `
+    <label class="search">${I.search}<input id="lq" type="search" placeholder="${tx('Sprache suchen')}" autocomplete="off"></label>
     <div id="lang-list"></div>`, sheet => {
     const box = sheet.querySelector('#lang-list');
     const fill = q => {
       const nq = norm(q);
       const f = all.filter(l => !q || norm(l.n.de).includes(nq) || norm(l.n.self).includes(nq) || norm(l.l).includes(nq));
       const pop = q ? [] : f.filter(l => top.includes(l.c));
-      box.innerHTML = (pop.length ? `<div class="section-h" style="margin-top:4px">Häufig</div><div class="list">${pop.map(rowHtml).join('')}</div><div class="section-h">Alle Sprachen</div>` : '') + `<div class="list">${f.map(rowHtml).join('') || '<div class="empty muted">Nichts gefunden.</div>'}</div>`;
+      box.innerHTML = (pop.length ? `<div class="section-h" style="margin-top:4px">${tx('Häufig')}</div><div class="list">${pop.map(rowHtml).join('')}</div><div class="section-h">${tx('Alle Sprachen')}</div>` : '') + `<div class="list">${f.map(rowHtml).join('') || `<div class="empty muted">${tx('Nichts gefunden.')}</div>`}</div>`;
     };
     fill('');
     sheet.querySelector('#lq').addEventListener('input', e => fill(e.target.value));
@@ -712,21 +716,22 @@ function langSheet() {
   });
 }
 function editionSheet(l) {
-  openSheet(Q.langName(l).de, `<p class="hint" style="margin-top:0">Wähle eine Übersetzung:</p><div class="list">${l.e.map(e => `<button class="check-row" data-ed="${h(e.id)}"><span class="tick">${settings.edition === e.id ? '✓' : ''}</span><div class="grow">${h(e.a)}</div></button>`).join('')}</div>`, sheet => {
+  openSheet(Q.langName(l).de, `<p class="hint" style="margin-top:0">${tx('Wähle eine Übersetzung:')}</p><div class="list">${l.e.map(e => `<button class="check-row" data-ed="${h(e.id)}"><span class="tick">${settings.edition === e.id ? '✓' : ''}</span><div class="grow">${h(e.a)}</div></button>`).join('')}</div>`, sheet => {
     sheet.addEventListener('click', e => { const b = e.target.closest('[data-ed]'); if (b) setEdition(b.dataset.ed); });
   });
 }
 function setEdition(id) {
   settings.edition = id;
+  settings.editionPicked = true;
   settings.showTrans = true;
   save();
   closeSheet();
-  toast('Übersetzung geändert');
+  toast(tx('Übersetzung geändert'));
   render();
 }
 
 function reciterSheet() {
-  openSheet('Rezitator', `<div class="list">${Q.RECITERS.map(([id, n]) => `<button class="check-row" data-rec="${id}"><span class="tick">${settings.reciter === id ? '✓' : ''}</span><div class="grow">${h(n)}</div><span class="v-act" data-try="${id}" aria-label="Probe hören">${I.play}</span></button>`).join('')}</div><p class="hint">▶ spielt eine kurze Probe (Sure 112).</p>`, sheet => {
+  openSheet(tx('Rezitator'), `<div class="list">${Q.RECITERS.map(([id, n]) => `<button class="check-row" data-rec="${id}"><span class="tick">${settings.reciter === id ? '✓' : ''}</span><div class="grow">${h(n)}</div><span class="v-act" data-try="${id}" aria-label="${tx('Probe hören')}">${I.play}</span></button>`).join('')}</div><p class="hint">${tx('▶ spielt eine kurze Probe (Sure 112).')}</p>`, sheet => {
     sheet.addEventListener('click', e => {
       const t = e.target.closest('[data-try]');
       if (t) { e.stopPropagation(); settings.reciter = t.dataset.try; save(); A.play(112, 1); return; }
@@ -737,7 +742,7 @@ function reciterSheet() {
       if (A.state.s) A.play(A.state.s, A.state.basmala ? 1 : A.state.v);
       closeSheet();
       render();
-      toast('Rezitator geändert');
+      toast(tx('Rezitator geändert'));
     });
   });
 }
@@ -747,26 +752,26 @@ function prayerSettingsSheet() {
     const a = +(settings.adj?.[k] || 0);
     const t = P.times();
     return `<div class="adj-row" data-adj-row="${k}">
-      <div class="grow"><div>${de}</div><div class="small muted">${t ? fmtTime(t[k]) + ' Uhr' : ''}</div></div>
-      <button class="adj-btn" data-adj="${k}|-1" aria-label="${de} eine Minute früher">−</button>
+      <div class="grow"><div>${tx(de)}</div><div class="small muted">${t ? tx('{t} Uhr', { t: fmtTime(t[k]) }) : ''}</div></div>
+      <button class="adj-btn" data-adj="${k}|-1" aria-label="${tx('{p} eine Minute früher', { p: tx(de) })}">−</button>
       <span class="adj-val num">${a > 0 ? '+' : ''}${a} min</span>
-      <button class="adj-btn" data-adj="${k}|1" aria-label="${de} eine Minute später">+</button>
+      <button class="adj-btn" data-adj="${k}|1" aria-label="${tx('{p} eine Minute später', { p: tx(de) })}">+</button>
     </div>`;
   };
   const hasAdj = P.PRAYERS.some(([k]) => +(settings.adj?.[k] || 0));
-  openSheet('Berechnung', `
-    <div class="section-h" style="margin-top:0">Methode</div>
-    <div class="list">${P.METHODS.map(([id, n]) => `<button class="check-row" data-method="${id}"><span class="tick">${settings.method === id ? '✓' : ''}</span><div class="grow">${h(n)}</div></button>`).join('')}</div>
-    <p class="hint">Viele türkische Moscheen in Deutschland (z. B. DITIB) richten sich nach Diyanet. Andere nutzen eigene Pläne. Vergleiche mit dem Aushang deiner Moschee.</p>
-    <div class="section-h">Asr-Zeit</div>
-    <div class="seg"><button data-madhab="Shafi" class="${settings.madhab !== 'Hanafi' ? 'on' : ''}">Standard</button><button data-madhab="Hanafi" class="${settings.madhab === 'Hanafi' ? 'on' : ''}">Hanafi</button></div>
-    <div class="section-h">An deine Moschee anpassen</div>
-    <p class="hint" style="margin-top:-4px">Leg den Gebetsplan deiner Moschee daneben und verschieb jedes Gebet um ein paar Minuten, bis es passt.</p>
+  openSheet(tx('Berechnung'), `
+    <div class="section-h" style="margin-top:0">${tx('Methode')}</div>
+    <div class="list">${P.METHODS.map(([id, n]) => `<button class="check-row" data-method="${id}"><span class="tick">${settings.method === id ? '✓' : ''}</span><div class="grow">${h(tx(n))}</div></button>`).join('')}</div>
+    <p class="hint">${tx('Viele türkische Moscheen in Deutschland (z. B. DITIB) richten sich nach Diyanet. Andere nutzen eigene Pläne. Vergleiche mit dem Aushang deiner Moschee.')}</p>
+    <div class="section-h">${tx('Asr-Zeit')}</div>
+    <div class="seg"><button data-madhab="Shafi" class="${settings.madhab !== 'Hanafi' ? 'on' : ''}">${tx('Standard')}</button><button data-madhab="Hanafi" class="${settings.madhab === 'Hanafi' ? 'on' : ''}">Hanafi</button></div>
+    <div class="section-h">${tx('An deine Moschee anpassen')}</div>
+    <p class="hint" style="margin-top:-4px">${tx('Leg den Gebetsplan deiner Moschee daneben und verschieb jedes Gebet um ein paar Minuten, bis es passt.')}</p>
     <div class="list" id="adj-list">${P.PRAYERS.map(adjRow).join('')}</div>
-    ${hasAdj ? '<button class="pill-btn ghost" style="margin-top:10px" data-adj-reset="1">Korrekturen zurücksetzen</button>' : ''}
-    <div class="section-h">Sommer im Norden</div>
-    <p class="hint" style="margin-top:-4px">In Deutschland wird es im Sommer nachts kaum richtig dunkel. Dann lassen sich Fadschr und Ischa nicht normal berechnen, und man braucht eine Ersatzregel.</p>
-    <div class="list">${P.HLR.map(([id, n, d]) => `<button class="check-row" data-hlr="${id}"><span class="tick">${(settings.hlr || 'auto') === id ? '✓' : ''}</span><div class="grow"><div>${h(n)}</div><div class="small muted">${h(d)}</div></div></button>`).join('')}</div>`, sheet => {
+    ${hasAdj ? `<button class="pill-btn ghost" style="margin-top:10px" data-adj-reset="1">${tx('Korrekturen zurücksetzen')}</button>` : ''}
+    <div class="section-h">${tx('Sommer im Norden')}</div>
+    <p class="hint" style="margin-top:-4px">${tx('In Deutschland wird es im Sommer nachts kaum richtig dunkel. Dann lassen sich Fadschr und Ischa nicht normal berechnen, und man braucht eine Ersatzregel.')}</p>
+    <div class="list">${P.HLR.map(([id, n, d]) => `<button class="check-row" data-hlr="${id}"><span class="tick">${(settings.hlr || 'auto') === id ? '✓' : ''}</span><div class="grow"><div>${h(tx(n))}</div><div class="small muted">${h(tx(d))}</div></div></button>`).join('')}</div>`, sheet => {
     sheet.addEventListener('click', e => {
       const adj = e.target.closest('[data-adj]');
       if (adj) {
@@ -804,37 +809,37 @@ async function offlineDownload(btn) {
   const txt = document.getElementById('off-txt');
   btn.disabled = true;
   try {
-    await Q.downloadAll(eds, (d, t) => { if (txt) txt.textContent = `Lade … ${Math.round(d / t * 100)} %`; });
+    await Q.downloadAll(eds, (d, t) => { if (txt) txt.textContent = tx('Lade … {p} %', { p: Math.round(d / t * 100) }); });
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-    if (txt) txt.textContent = 'Gespeichert ✓ – Lesen geht jetzt auch ohne Internet';
-    toast('Quran offline gespeichert');
+    if (txt) txt.textContent = tx('Gespeichert ✓ – Lesen geht jetzt auch ohne Internet');
+    toast(tx('Quran offline gespeichert'));
   } catch {
-    if (txt) txt.textContent = 'Abgebrochen. Internet prüfen und nochmal tippen.';
+    if (txt) txt.textContent = tx('Abgebrochen. Internet prüfen und nochmal tippen.');
   }
   btn.disabled = false;
 }
 
 function aboutSheet() {
   const info = Q.editionInfo(settings.edition);
-  openSheet('Quellen & Datenschutz', `
+  openSheet(tx('Quellen & Datenschutz'), `
     <div class="card stack small">
-      <div><b>Arabischer Quran-Text:</b> Tanzil Quran Text (Uthmani, Version 1.1), © 2007–2021 Tanzil Project, Lizenz: Creative Commons Attribution 3.0. Der Text wird unverändert verwendet. Updates und Original: <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>
-      <div><b>Lautschrift:</b> wird von Ayat automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.</div>
-      <div><b>Übersetzungen:</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> (Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.${info ? ` Aktuell: ${h(info.a)}, Version ${h(info.v)}.` : ''} Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.</div>
-      <div><b>Rezitation:</b> Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.</div>
-      <div><b>Gebetszeiten:</b> berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.</div>
-      <div><b>Moscheen:</b> Overture Maps Foundation (<a href="https://overturemaps.org" target="_blank" rel="noopener">overturemaps.org</a>), Lizenz: CDLA Permissive 2.0. <b>Städte:</b> GeoNames (<a href="https://www.geonames.org" target="_blank" rel="noopener">geonames.org</a>), Lizenz: CC BY 4.0. Monatlich aktualisiert.</div>
-      <div><b>Schrift:</b> Amiri Quran (SIL Open Font License).</div>
+      <div><b>${tx('Arabischer Quran-Text:')}</b> ${tx('Tanzil Quran Text (Uthmani, Version 1.1), © 2007–2021 Tanzil Project, Lizenz: Creative Commons Attribution 3.0. Der Text wird unverändert verwendet. Updates und Original:')} <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>
+      <div><b>${tx('Lautschrift:')}</b> ${tx('wird von Ayat automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.')}</div>
+      <div><b>${tx('Übersetzungen:')}</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> ${tx('(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.')}${info ? ' ' + tx('Aktuell: {a}, Version {v}.', { a: h(info.a), v: h(info.v) }) : ''} ${tx('Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.')}</div>
+      <div><b>${tx('Rezitation:')}</b> ${tx('Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.')}</div>
+      <div><b>${tx('Gebetszeiten:')}</b> ${tx('berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.')}</div>
+      <div><b>${tx('Moscheen:')}</b> Overture Maps Foundation (<a href="https://overturemaps.org" target="_blank" rel="noopener">overturemaps.org</a>), ${tx('Lizenz:')} CDLA Permissive 2.0. <b>${tx('Städte:')}</b> GeoNames (<a href="https://www.geonames.org" target="_blank" rel="noopener">geonames.org</a>), ${tx('Lizenz:')} CC BY 4.0. ${tx('Monatlich aktualisiert.')}</div>
+      <div><b>${tx('Schrift:')}</b> Amiri Quran (SIL Open Font License).</div>
     </div>
-    <div class="section-h">Datenschutz</div>
+    <div class="section-h">${tx('Datenschutz')}</div>
     <div class="card stack small">
-      <div>Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.</div>
-      <div>Übersetzungen werden von QuranEnc.com geladen, Rezitationen von everyayah.com.</div>
-      <div>Dein Standort verlässt das iPhone nicht. Für Moscheen und den Ortsnamen lädt die App nur grobe Kartenausschnitte von rund 50 × 50 km von ihrer eigenen Adresse (ayat-quran.github.io) und rechnet die Entfernungen auf dem Gerät aus.</div>
-      <div>Für den Rückblick zählt die App, wie viele Verse du liest und anhörst. Diese Zahlen liegen nur auf deinem Gerät und werden nirgendwohin gesendet. Sie verlassen das Handy nur, wenn du selbst ein Rückblick-Bild teilst.</div>
-      <div>Routen öffnest du selbst in Apple Karten oder Google Maps. Erst dann gehen das Ziel und dein Standort an den jeweiligen Anbieter.</div>
-      <div>Die App liegt bei GitHub Pages (GitHub Inc., USA). Beim Aufruf speichert GitHub technisch nötige Daten wie deine IP-Adresse.</div>
-      <div>Die Gebetszeiten werden ohne Internet berechnet.</div>
+      <div>${tx('Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.')}</div>
+      <div>${tx('Übersetzungen werden von QuranEnc.com geladen, Rezitationen von everyayah.com.')}</div>
+      <div>${tx('Dein Standort verlässt das iPhone nicht. Für Moscheen und den Ortsnamen lädt die App nur grobe Kartenausschnitte von rund 50 × 50 km von ihrer eigenen Adresse (ayat-quran.github.io) und rechnet die Entfernungen auf dem Gerät aus.')}</div>
+      <div>${tx('Für den Rückblick zählt die App, wie viele Verse du liest und anhörst. Diese Zahlen liegen nur auf deinem Gerät und werden nirgendwohin gesendet. Sie verlassen das Handy nur, wenn du selbst ein Rückblick-Bild teilst.')}</div>
+      <div>${tx('Routen öffnest du selbst in Apple Karten oder Google Maps. Erst dann gehen das Ziel und dein Standort an den jeweiligen Anbieter.')}</div>
+      <div>${tx('Die App liegt bei GitHub Pages (GitHub Inc., USA). Beim Aufruf speichert GitHub technisch nötige Daten wie deine IP-Adresse.')}</div>
+      <div>${tx('Die Gebetszeiten werden ohne Internet berechnet.')}</div>
     </div>`);
 }
 
@@ -842,20 +847,20 @@ function aboutSheet() {
 function recapSheet(kind) {
   const data = RC.build(kind);
   if (data.stats.length < 2) {
-    return openSheet('Rückblick', `<div class="card empty"><p>Noch zu wenig für einen Rückblick.</p><p class="small muted">Die App zählt mit, wenn du Verse liest, anhörst oder den Vers des Tages ansiehst${kind === 'ramadan' ? ', und wenn du Fastentage und Juz abhakst' : ''}. Alles bleibt auf deinem Handy.</p></div>`);
+    return openSheet(tx('Rückblick'), `<div class="card empty"><p>${tx('Noch zu wenig für einen Rückblick.')}</p><p class="small muted">${kind === 'ramadan' ? tx('Die App zählt mit, wenn du Verse liest, anhörst oder den Vers des Tages ansiehst, und wenn du Fastentage und Juz abhakst. Alles bleibt auf deinem Handy.') : tx('Die App zählt mit, wenn du Verse liest, anhörst oder den Vers des Tages ansiehst. Alles bleibt auf deinem Handy.')}</p></div>`);
   }
   let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'gold';
-  openSheet(kind === 'ramadan' ? 'Mein Ramadan' : 'Mein Jahr', `
-    <div class="card-prev"><div class="loading">Bild wird erstellt …</div></div>
-    <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-rtheme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="Farbe ${h(t.name)}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
-    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-recap-share>Teilen</button>
-    <p class="hint">Die Zahlen hat nur dein Handy gezählt. Niemand außer dir sieht sie, bis du das Bild teilst.</p>`, async sheet => {
+  openSheet(kind === 'ramadan' ? tx('Mein Ramadan') : tx('Mein Jahr'), `
+    <div class="card-prev"><div class="loading">${tx('Bild wird erstellt …')}</div></div>
+    <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-rtheme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="${tx('Farbe {c}', { c: h(tx(t.name)) })}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
+    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-recap-share>${tx('Teilen')}</button>
+    <p class="hint">${tx('Die Zahlen hat nur dein Handy gezählt. Niemand außer dir sieht sie, bis du das Bild teilst.')}</p>`, async sheet => {
     let canvas = null;
     const prev = sheet.querySelector('.card-prev');
     const paint = async () => {
       canvas = await RC.draw(data, theme);
       if (!prev.isConnected) return;
-      prev.innerHTML = `<img alt="Vorschau des Rückblicks" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
+      prev.innerHTML = `<img alt="${tx('Vorschau des Rückblicks')}" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
     };
     paint();
     sheet.addEventListener('click', async e => {
@@ -868,9 +873,25 @@ function recapSheet(kind) {
       }
       if (e.target.closest('[data-recap-share]') && canvas) {
         const r = await CD.share(canvas, 'rueckblick', data.title.replace(/\D/g, ''));
-        if (r === 'downloaded') toast('Bild gespeichert');
-        else if (r === 'failed') toast('Teilen nicht möglich');
+        if (r === 'downloaded') toast(tx('Bild gespeichert'));
+        else if (r === 'failed') toast(tx('Teilen nicht möglich'));
       }
+    });
+  });
+}
+
+// ---------- Sprache der App ----------
+function uiLangSheet() {
+  openSheet('Language · Sprache · Dil', `
+    <div class="list">${LG.LANGS.map(([id, n]) => `<button class="check-row" data-uilang="${id}"><span class="tick">${LG.lang() === id ? '✓' : ''}</span><div class="grow">${h(n)}</div></button>`).join('')}</div>
+    <p class="hint">${tx('Die Übersetzung des Quran passt sich an, solange du keine eigene gewählt hast.')}</p>`, sheet => {
+    sheet.addEventListener('click', e => {
+      const b = e.target.closest('[data-uilang]');
+      if (!b) return;
+      LG.setLang(b.dataset.uilang);
+      closeSheet();
+      render();
+      renderPlayer();
     });
   });
 }
@@ -880,18 +901,18 @@ function appearanceSheet() {
   const mode = settings.themeMode || 'system';
   const accent = settings.accent || 'gold';
   const showTimes = mode === 'time' || TH.usesFallback();
-  openSheet('Darstellung', `
-    <div class="section-h" style="margin-top:0">Modus</div>
-    <div class="list">${TH.MODES.map(([id, n, d]) => `<button class="check-row" data-tmode="${id}"><span class="tick">${mode === id ? '✓' : ''}</span><div class="grow"><div>${h(n)}</div><div class="small muted">${h(d)}</div></div></button>`).join('')}</div>
-    ${mode === 'prayer' && settings.loc ? (() => { const t = P.times(); return t ? `<p class="hint">Heute dunkel ab ${fmtTime(t.maghrib)} Uhr (Maghrib) bis ${fmtTime(t.fajr)} Uhr (Fadschr). Die Zeiten folgen deinen Gebetszeiten.</p>` : ''; })() : ''}
-    ${TH.usesFallback() ? '<p class="hint">Für die Gebetszeiten fehlt dein Standort. Bis du ihn im Tab Gebet freigibst, gelten diese Uhrzeiten:</p>' : ''}
+  openSheet(tx('Darstellung'), `
+    <div class="section-h" style="margin-top:0">${tx('Modus')}</div>
+    <div class="list">${TH.MODES.map(([id, n, d]) => `<button class="check-row" data-tmode="${id}"><span class="tick">${mode === id ? '✓' : ''}</span><div class="grow"><div>${h(tx(n))}</div><div class="small muted">${h(tx(d))}</div></div></button>`).join('')}</div>
+    ${mode === 'prayer' && settings.loc ? (() => { const t = P.times(); return t ? `<p class="hint">${tx('Heute dunkel ab {a} Uhr (Maghrib) bis {b} Uhr (Fadschr). Die Zeiten folgen deinen Gebetszeiten.', { a: fmtTime(t.maghrib), b: fmtTime(t.fajr) })}</p>` : ''; })() : ''}
+    ${TH.usesFallback() ? `<p class="hint">${tx('Für die Gebetszeiten fehlt dein Standort. Bis du ihn im Tab Gebet freigibst, gelten diese Uhrzeiten:')}</p>` : ''}
     ${showTimes ? `<div class="time-row">
-      <label>Dunkel ab<input type="time" data-dark="darkFrom" value="${h(settings.darkFrom || '21:00')}"></label>
-      <label>Hell ab<input type="time" data-dark="darkTo" value="${h(settings.darkTo || '06:00')}"></label>
+      <label>${tx('Dunkel ab')}<input type="time" data-dark="darkFrom" value="${h(settings.darkFrom || '21:00')}"></label>
+      <label>${tx('Hell ab')}<input type="time" data-dark="darkTo" value="${h(settings.darkTo || '06:00')}"></label>
     </div>` : ''}
-    <div class="section-h">Farbe</div>
-    <div class="theme-row">${TH.ACCENTS.map(([id, n, c]) => `<button class="theme-dot ${accent === id ? 'on' : ''}" data-accent="${id}" aria-label="${h(n)}" style="background:${c}"></button>`).join('')}</div>
-    <p class="hint" style="text-align:center">${h(TH.ACCENTS.find(a => a[0] === accent)[1])} · färbt Knöpfe, Markierungen und Fortschritt</p>`, sheet => {
+    <div class="section-h">${tx('Farbe')}</div>
+    <div class="theme-row">${TH.ACCENTS.map(([id, n, c]) => `<button class="theme-dot ${accent === id ? 'on' : ''}" data-accent="${id}" aria-label="${h(tx(n))}" style="background:${c}"></button>`).join('')}</div>
+    <p class="hint" style="text-align:center">${h(tx(TH.ACCENTS.find(a => a[0] === accent)[1]))} · ${tx('färbt Knöpfe, Markierungen und Fortschritt')}</p>`, sheet => {
     sheet.addEventListener('click', e => {
       const m = e.target.closest('[data-tmode]');
       const a = e.target.closest('[data-accent]');
@@ -912,7 +933,7 @@ function appearanceSheet() {
 
 // ---------- Sheets ----------
 function openSheet(title, body, onMount) {
-  sheetRoot.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${h(title)}"><div class="grip"></div><div class="sheet-head"><h2>${h(title)}</h2><button data-close>Fertig</button></div>${body}</div></div>`;
+  sheetRoot.innerHTML = `<div class="overlay"><div class="sheet" role="dialog" aria-modal="true" aria-label="${h(title)}"><div class="grip"></div><div class="sheet-head"><h2>${h(title)}</h2><button data-close>${tx('Fertig')}</button></div>${body}</div></div>`;
   const ov = sheetRoot.firstElementChild;
   ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('[data-close]')) closeSheet(); });
   onMount?.(ov.querySelector('.sheet'));
@@ -920,12 +941,12 @@ function openSheet(title, body, onMount) {
 function closeSheet() { sheetRoot.innerHTML = ''; }
 
 function readerSettingsSheet() {
-  openSheet('Anzeige', `
+  openSheet(tx('Anzeige'), `
     <div class="list">
-      <button class="set" data-act="pick-lang">${I.globe}<div class="grow">Sprache der Übersetzung</div><span class="val">${h((() => { const i = Q.editionInfo(settings.edition); return i ? Q.langName({ c: i.code, l: i.lang }).de : '–'; })())}</span></button>
-      <label class="set"><span class="grow">Lautschrift</span><input type="checkbox" class="switch" data-set="showTranslit" ${settings.showTranslit ? 'checked' : ''}></label>
-      <label class="set"><span class="grow">Übersetzung</span><input type="checkbox" class="switch" data-set="showTrans" ${settings.showTrans ? 'checked' : ''}></label>
-      <div class="set" style="display:block"><span>Arabische Schriftgröße</span><input type="range" min="22" max="48" value="${settings.arSize}" id="ar-size2"></div>
+      <button class="set" data-act="pick-lang">${I.globe}<div class="grow">${tx('Sprache der Übersetzung')}</div><span class="val">${h((() => { const i = Q.editionInfo(settings.edition); return i ? Q.langName({ c: i.code, l: i.lang }).de : '–'; })())}</span></button>
+      <label class="set"><span class="grow">${tx('Lautschrift')}</span><input type="checkbox" class="switch" data-set="showTranslit" ${settings.showTranslit ? 'checked' : ''}></label>
+      <label class="set"><span class="grow">${tx('Übersetzung')}</span><input type="checkbox" class="switch" data-set="showTrans" ${settings.showTrans ? 'checked' : ''}></label>
+      <div class="set" style="display:block"><span>${tx('Arabische Schriftgröße')}</span><input type="range" min="22" max="48" value="${settings.arSize}" id="ar-size2"></div>
     </div>`, sheet => {
     sheet.querySelector('#ar-size2').addEventListener('input', e => {
       settings.arSize = +e.target.value;
@@ -939,7 +960,7 @@ function readerSettingsSheet() {
 async function doLocate(then) {
   const err = document.getElementById('loc-err');
   if (err) err.textContent = '';
-  toast('Suche Standort …');
+  toast(tx('Suche Standort …'));
   try {
     await P.locate();
     mosqueCache = null;
@@ -947,8 +968,8 @@ async function doLocate(then) {
     then?.();
   } catch (e) {
     const el = document.getElementById('loc-err');
-    if (el) el.textContent = e.message;
-    else toast(e.message);
+    if (el) el.textContent = tx(e.message);
+    else toast(tx(e.message));
   }
 }
 
@@ -985,6 +1006,7 @@ document.addEventListener('click', async e => {
     case 'pick-reciter': return reciterSheet();
     case 'prayer-settings': return prayerSettingsSheet();
     case 'appearance': return appearanceSheet();
+    case 'ui-lang': return uiLangSheet();
     case 'recap-year': return recapSheet('year');
     case 'recap-ramadan': return recapSheet('ramadan');
     case 'locate': return doLocate();
@@ -993,7 +1015,7 @@ document.addEventListener('click', async e => {
     case 'offline': return offlineDownload(b);
     case 'about': return aboutSheet();
     case 'share-app': return shareApp();
-    case 'all-marks': return openSheet('Lesezeichen', `<div class="list">${settings.bookmarks.map(m => `<button class="row" data-go="#/s/${m.s}/${m.v}"><div class="grow"><div class="name">${h(Q.surah(m.s).name)} ${m.s}:${m.v}</div><div class="small muted">${h(Q.surah(m.s).de)}</div></div><span class="chev">${I.right}</span></button>`).join('')}</div>`);
+    case 'all-marks': return openSheet(tx('Lesezeichen'), `<div class="list">${settings.bookmarks.map(m => `<button class="row" data-go="#/s/${m.s}/${m.v}"><div class="grow"><div class="name">${h(Q.surah(m.s).name)} ${m.s}:${m.v}</div><div class="small muted">${h(Q.surah(m.s).de)}</div></div><span class="chev">${I.right}</span></button>`).join('')}</div>`);
   }
 });
 document.addEventListener('change', e => {
@@ -1011,12 +1033,13 @@ document.addEventListener('change', e => {
 });
 
 // ---------- Start ----------
+LG.init();
 TH.start();
 document.documentElement.style.setProperty('--ar-size', settings.arSize + 'px');
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
 Q.loadMeta().then(() => { render(); renderPlayer(); }).catch(() => {
-  app.innerHTML = '<main class="screen"><div class="card empty"><p>Die App konnte nicht starten. Bitte mit Internet neu öffnen.</p></div></main>';
+  app.innerHTML = `<main class="screen"><div class="card empty"><p>${tx('Die App konnte nicht starten. Bitte mit Internet neu öffnen.')}</p></div></main>`;
 });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

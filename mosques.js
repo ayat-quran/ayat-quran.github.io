@@ -2,6 +2,8 @@
 // Kein fremder Server: Die App lädt nur die Kacheln (0,5° × 0,5°, rund 50 km) um den Standort von der eigenen Adresse.
 // Der genaue Standort verlässt das Gerät nicht. Entfernungen werden hier auf dem Gerät berechnet.
 // Erzeugt werden die Kacheln mit tools/build-mosques.py (monatlich per GitHub Action).
+import { tx, locale } from './i18n.js';
+import { uiLang } from './quran.js';
 const BASE = 'data/mosques/';
 
 export function distance(a, b) {
@@ -40,7 +42,7 @@ async function tilesAround(loc, radius) {
   return Promise.all([...keys].map(tile));
 }
 
-const toMosque = r => ({ lat: r[0], lng: r[1], name: r[2] || 'Moschee', nameAr: r[3] || '', addr: r[4] || '', web: r[5] || '', phone: r[6] || '', dist: 0 });
+const toMosque = r => ({ lat: r[0], lng: r[1], name: r[2] || tx('Moschee'), nameAr: r[3] || '', addr: r[4] || '', web: r[5] || '', phone: r[6] || '', dist: 0 });
 
 // Sucht im Umkreis von 10 km und erweitert bis 50 km, bis genug gefunden sind.
 // Ist im Umkreis von 50 km nichts, werden die nächsten Moscheen bis 300 km gezeigt.
@@ -56,9 +58,7 @@ export async function nearby(loc) {
   return { list: near.slice(0, 60), radius };
 }
 
-const regionName = (() => {
-  try { const d = new Intl.DisplayNames(['de'], { type: 'region' }); return c => { try { return d.of(c) || c; } catch { return c; } }; } catch { return c => c; }
-})();
+const regionName = c => { try { return new Intl.DisplayNames([uiLang()], { type: 'region' }).of(c) || c; } catch { return c; } };
 
 // Ortsname aus der Städteliste (GeoNames, Städte ab 15 000 Einwohnern): nächste Stadt im Umkreis von 60 km
 export async function placeName(loc) {
@@ -72,6 +72,6 @@ export async function placeName(loc) {
 }
 
 export const dataDate = async () => (await index()).date;
-export const fmtDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString('de-DE', { maximumFractionDigits: m < 10000 ? 1 : 0 })} km`;
+export const fmtDist = m => m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toLocaleString(locale(), { maximumFractionDigits: m < 10000 ? 1 : 0 })} km`;
 export const appleMaps = m => `https://maps.apple.com/?daddr=${m.lat},${m.lng}&q=${encodeURIComponent(m.name)}`;
 export const googleMaps = m => `https://www.google.com/maps/dir/?api=1&destination=${m.lat},${m.lng}`;

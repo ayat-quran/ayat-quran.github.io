@@ -1,5 +1,6 @@
 // „Beten lernen“: Gebetswaschung und Gebet Schritt für Schritt für neue Muslime.
 import * as Q from './quran.js';
+import { tx } from './i18n.js';
 import { POSES } from './poses.js';
 import { LANGS, FROM_EDITION, PHRASES, UI, WUDU, WUDU_NOTE, STEPS, PRAYER_NAMES, RAKAT, LOUD, RAKAT_TEXT, KNOW } from './learn-data.js';
 
@@ -8,8 +9,7 @@ const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 
 export function learnLang() {
   if (settings.learnLang && LANGS.some(l => l[0] === settings.learnLang)) return settings.learnLang;
-  const code = Q.editionInfo(settings.edition)?.code;
-  return FROM_EDITION[code] || 'en';
+  return Q.uiLang();
 }
 
 function phrase(id, L) {
@@ -39,7 +39,7 @@ export function renderLearn(app, L, iconPlay, iconBook) {
   const names = PRAYER_NAMES[L];
   app.innerHTML = `
     <header class="reader-head">
-      <button class="icon-btn" data-act="back" aria-label="Zurück"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <button class="icon-btn" data-act="back" aria-label="${tx('Zurück')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
       <div class="t"><b>${h(UI.title[L])}</b><span>${h(UI.example[L])}</span></div>
       <span style="width:40px"></span>
     </header>
@@ -89,7 +89,7 @@ async function fillQuran(app) {
           ${fn?.[i] ? `<div class="v-fn" dir="${dir}">${h(fn[i])}</div>` : ''}
         </div>`).join('');
     } catch {
-      if (box.isConnected) box.innerHTML = '<div class="small muted">Offline – bitte mit Internet öffnen.</div>';
+      if (box.isConnected) box.innerHTML = `<div class="small muted">${tx('Offline – bitte mit Internet öffnen.')}</div>`;
     }
   }
 }

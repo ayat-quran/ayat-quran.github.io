@@ -4,10 +4,11 @@ import * as Q from './quran.js';
 import * as ST from './stats.js';
 import * as RM from './ramadan.js';
 import * as PT from './path.js';
+import { tx, fmtNum } from './i18n.js';
 import { THEMES, W, H, LATIN, A, frame, palette } from './card.js';
 
 const { settings } = Q;
-const n = x => x.toLocaleString('de-DE');
+const n = fmtNum;
 
 // Welcher Ramadan ist gemeint? Der laufende, sonst der gerade vergangene (im Monat Schawwal danach)
 export function ramadanYear() {
@@ -27,27 +28,27 @@ export function build(kind) {
     sum = ST.summary(d => { const p = RM.hijriParts(d); return p && p.m === 9 && p.y === y; });
     const fast = (settings.fast?.[y] || []).filter(Boolean).length;
     const juz = (settings.juz?.[y] || []).filter(Boolean).length;
-    extra = [[fast, fast === 1 ? 'Tag gefastet' : 'Tage gefastet'], [juz, juz === 1 ? 'Juz gelesen' : 'Juz gelesen']];
-    label = 'MEIN RAMADAN';
+    extra = [[fast, fast === 1 ? tx('Tag gefastet') : tx('Tage gefastet')], [juz, tx('Juz gelesen')]];
+    label = tx('MEIN RAMADAN');
     title = `${y} AH`;
   } else {
     const y = RM.now().getFullYear();
     sum = ST.summary(d => d.getFullYear() === y);
     const sl = surasLearned();
-    extra = [[sl, sl === 1 ? 'Sure gelernt' : 'Suren gelernt']];
-    label = 'MEIN JAHR MIT AYAT';
+    extra = [[sl, sl === 1 ? tx('Sure gelernt') : tx('Suren gelernt')]];
+    label = tx('MEIN JAHR MIT AYAT');
     title = String(y);
   }
   const all = [
     ...extra.slice(0, kind === 'ramadan' ? 2 : 0),
-    [sum.read, 'Verse gelesen'],
-    [sum.heard, 'Verse gehört'],
-    [sum.active, sum.active === 1 ? 'Tag dabei' : 'Tage dabei'],
-    [sum.best, 'Tage am Stück'],
+    [sum.read, sum.read === 1 ? tx('Vers gelesen') : tx('Verse gelesen')],
+    [sum.heard, sum.heard === 1 ? tx('Vers gehört') : tx('Verse gehört')],
+    [sum.active, sum.active === 1 ? tx('Tag dabei') : tx('Tage dabei')],
+    [sum.best, tx('Tage am Stück'), 'streak'],
     ...extra.slice(kind === 'ramadan' ? 2 : 0)
   ].filter(([v]) => v > 0).slice(0, 6);
   // eine Serie von 1 Tag ist keine Serie
-  const stats = all.filter(([v, l]) => !(l === 'Tage am Stück' && v < 2));
+  const stats = all.filter(([v, , k]) => !(k === 'streak' && v < 2));
   return { kind, label, title, stats, top: sum.top };
 }
 
@@ -100,7 +101,7 @@ export async function draw(data, themeId = 'gold') {
     ctx.fillStyle = C.soft;
     ctx.globalAlpha = dark ? 1 : 0.7;
     ctx.font = `500 30px ${LATIN}`;
-    ctx.fillText('Meine meistgelesene Sure', W / 2, y);
+    ctx.fillText(tx('Meine meistgelesene Sure'), W / 2, y);
     ctx.globalAlpha = 1;
     ctx.fillStyle = C.title;
     ctx.font = `700 46px ${LATIN}`;

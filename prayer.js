@@ -1,6 +1,6 @@
 // Gebetszeiten (offline berechnet mit adhan-js), Standort und Qibla.
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab, Qibla, HighLatitudeRule } from './vendor/adhan.esm.min.js';
-import { settings, save } from './quran.js';
+import { settings, save, uiLang } from './quran.js';
 import { placeName } from './mosques.js';
 
 export const METHODS = [
@@ -76,5 +76,5 @@ export function locate() {
 }
 
 export function hijri(date = new Date()) {
-  try { return new Intl.DateTimeFormat('de-DE-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(date); } catch { return ''; }
+  try { return new Intl.DateTimeFormat(uiLang() + '-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(date); } catch { return ''; }
 }
