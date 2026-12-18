@@ -489,7 +489,7 @@ function renderPrayer() {
           <button class="pill-btn" data-act="locate">${I.loc} ${tx('Standort verwenden')}</button>
           <p class="small err" id="loc-err"></p>
         </div>
-        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
+        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       </main>`;
     return;
   }
@@ -508,7 +508,7 @@ function renderPrayer() {
         <div class="big num" id="countdown">–</div>
         <div class="meta">${tx('um {t} Uhr', { t: fmtTime(nx.at) })}</div>
       </div>
-      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
+      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       <div class="section-h">${tx('Heute')} <button data-act="prayer-settings">${h(method)}</button></div>
       <div class="list times">${P.PRAYERS.map(([k, de, ar]) => `
         <div class="t-row ${nx.key === k && !nx.tomorrow ? 'next' : t[k] < now ? 'past' : ''}">

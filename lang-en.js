@@ -307,7 +307,7 @@ export default {
   "Vorschau der Vers-Karte {r}": "Preview of the verse card {r}",
   "Vorschau des Rückblicks": "Preview of the recap",
   "W": "W",
-  "Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen": "Wudu &amp; prayer step by step · 8 languages",
+  "Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen": "Wudu &amp; prayer step by step · 9 languages",
   "Webseite": "Website",
   "Weicht deine Moschee ab, tippe oben rechts auf die Methode und pass die Minuten an.": "If your mosque differs, tap the method at the top right and adjust the minutes.",
   "Weiter": "Next",

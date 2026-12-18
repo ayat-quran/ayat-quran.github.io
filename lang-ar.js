@@ -307,7 +307,7 @@ export default {
   "Vorschau der Vers-Karte {r}": "معاينة بطاقة الآية {r}",
   "Vorschau des Rückblicks": "معاينة الملخص",
   "W": "غ",
-  "Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen": "الوضوء &amp; الصلاة خطوة بخطوة · 8 لغات",
+  "Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen": "الوضوء &amp; الصلاة خطوة بخطوة · 9 لغات",
   "Webseite": "الموقع الإلكتروني",
   "Weicht deine Moschee ab, tippe oben rechts auf die Methode und pass die Minuten an.": "إذا اختلف مسجدك فاضغط على الطريقة في الأعلى واضبط الدقائق.",
   "Weiter": "التالي",

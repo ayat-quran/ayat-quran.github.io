@@ -1,5 +1,5 @@
-// Inhalte für „Beten lernen“: Gebetssätze (Arabisch, Lautschrift, Bedeutung) und Anleitung in 8 Sprachen.
-export const LANGS = [['de', 'Deutsch'], ['en', 'English'], ['tr', 'Türkçe'], ['fr', 'Français'], ['bs', 'Bosanski'], ['sq', 'Shqip'], ['es', 'Español'], ['id', 'Indonesia']];
+// Inhalte für „Beten lernen“: Gebetssätze (Arabisch, Lautschrift, Bedeutung) und Anleitung in 9 Sprachen.
+export const LANGS = [['ar', 'العربية'], ['de', 'Deutsch'], ['en', 'English'], ['tr', 'Türkçe'], ['fr', 'Français'], ['bs', 'Bosanski'], ['sq', 'Shqip'], ['es', 'Español'], ['id', 'Indonesia']];
 // ISO-Codes der Quran-Übersetzungen auf Sprachen der Anleitung abbilden
 export const FROM_EDITION = { de: 'de', en: 'en', tr: 'tr', fr: 'fr', bs: 'bs', sq: 'sq', es: 'es', id: 'id' };
 
@@ -76,9 +76,9 @@ export const UI = {
   listen: { de: 'Anhören', en: 'Listen', tr: 'Dinle', fr: 'Écouter', bs: 'Poslušaj', sq: 'Dëgjo', es: 'Escuchar', id: 'Dengarkan' },
   read: { de: 'Im Quran öffnen', en: 'Open in Quran', tr: 'Kur’an’da aç', fr: 'Ouvrir dans le Coran', bs: 'Otvori u Kur’anu', sq: 'Hape në Kuran', es: 'Abrir en el Corán', id: 'Buka di Al-Qur’an' },
   langNote: {
-    de: 'Al-Fatiha und Al-Ikhlas erscheinen in der Sprache, die du unter „Mehr → Sprache“ gewählt hast.',
-    en: 'Al-Fatiha and Al-Ikhlas appear in the language you chose under “More → Language”.',
-    tr: 'Fatiha ve İhlas, “Daha fazla → Dil” bölümünde seçtiğin dilde görünür.',
+    de: 'Al-Fatiha und Al-Ikhlas erscheinen in der Sprache, die du unter „Mehr → Sprache der Übersetzung“ gewählt hast.',
+    en: 'Al-Fatiha and Al-Ikhlas appear in the language you chose under “More → Translation language”.',
+    tr: 'Fatiha ve İhlas, “Daha fazla → Meal dili” bölümünde seçtiğin dilde görünür.',
     fr: 'Al-Fatiha et Al-Ikhlas s’affichent dans la langue choisie sous « Plus → Langue ».',
     bs: 'El-Fatiha i El-Ihlas se prikazuju na jeziku koji si odabrao pod „Više → Jezik“.',
     sq: 'El-Fatiha dhe El-Ihlas shfaqen në gjuhën që ke zgjedhur te “Më shumë → Gjuha”.',
@@ -175,3 +175,81 @@ export const KNOW = {
   es: ['Las cuatro escuelas jurídicas (hanafí, shafi‘í, malikí, hanbalí) difieren en detalles, p. ej. la posición de las manos. Todas son reconocidas. Si tienes dudas, pregunta al imán de tu mezquita.', 'Los errores al principio son normales. Alá ve tu intención. Aprende frase a frase – y reza ya.', 'Si olvidaste algo, haces dos postraciones extra al final (suyud as-sahw). La forma exacta varía según la escuela.'],
   id: ['Empat mazhab (Hanafi, Syafi‘i, Maliki, Hanbali) berbeda dalam hal-hal rinci, misalnya posisi tangan. Semuanya diakui. Jika ragu, tanyakan kepada imam masjidmu.', 'Kesalahan di awal itu wajar. Allah melihat niatmu. Belajarlah kalimat demi kalimat – dan mulailah shalat sekarang.', 'Jika ada yang terlupa, lakukan dua sujud tambahan di akhir (sujud sahwi). Caranya berbeda menurut mazhab.']
 };
+
+// ---------- Arabisch ----------
+// Die Gebetssätze stehen schon im Original da, deshalb ohne zusätzliche Bedeutung (leerer Text).
+const AR = {
+  'PHRASES.bismillah.t': '', 'PHRASES.shahada.t': '', 'PHRASES.takbir.t': '', 'PHRASES.istiftah.t': '', 'PHRASES.taawwudh.t': '',
+  'PHRASES.basmala.t': '', 'PHRASES.amin.t': '', 'PHRASES.ruku.t': '', 'PHRASES.sami.t': '', 'PHRASES.rabbana.t': '',
+  'PHRASES.sujud.t': '', 'PHRASES.jalsa.t': '', 'PHRASES.tashahhud.t': '', 'PHRASES.salawat.t': '', 'PHRASES.salam.t': '',
+  'UI.title': 'تعلّم الصلاة',
+  'UI.intro': 'لكل من دخل الإسلام حديثًا: ماذا تفعل وماذا تقول، خطوة بخطوة. تعلّم على مهلك – في البداية تكفي الفاتحة و«الله أكبر» والأذكار القصيرة.',
+  'UI.wudu': 'الوضوء',
+  'UI.prayer': 'الصلاة خطوة بخطوة',
+  'UI.example': 'مثال: صلاة الفجر ركعتان',
+  'UI.rakat': 'كم ركعة؟',
+  'UI.know': 'من المفيد أن تعرف',
+  'UI.say': 'قل',
+  'UI.optional': 'اختياري',
+  'UI.times': '×',
+  'UI.listen': 'استمع',
+  'UI.read': 'افتح في المصحف',
+  'UI.langNote': 'تظهر ترجمة معاني الفاتحة والإخلاص باللغة التي اخترتها في «المزيد ← لغة ترجمة المعاني» إذا فعّلت الترجمة.',
+  'WUDU.0.t': 'انوِ الوضوء بقلبك وقل:',
+  'WUDU.1.t': 'اغسل كفّيك 3 مرات إلى الرسغين، وخلّل بين الأصابع.',
+  'WUDU.2.t': 'تمضمض 3 مرات.',
+  'WUDU.3.t': 'استنشق الماء 3 مرات واستنثره بيدك اليسرى.',
+  'WUDU.4.t': 'اغسل وجهك 3 مرات: من منابت الشعر إلى الذقن، ومن الأذن إلى الأذن.',
+  'WUDU.5.t': 'اغسل ذراعيك 3 مرات مع المرفقين، وابدأ باليمنى.',
+  'WUDU.6.t': 'امسح رأسك مرة واحدة بيديك المبلولتين. ثم امسح أذنيك: داخلهما بالسبابتين وظاهرهما بالإبهامين.',
+  'WUDU.7.t': 'اغسل قدميك 3 مرات مع الكعبين، وابدأ باليمنى. وخلّل بين أصابع القدمين.',
+  'WUDU.8.t': 'ثم قل الشهادة:',
+  'WUDU_NOTE': 'ينتقض الوضوء مثلًا بقضاء الحاجة وخروج الريح والنوم العميق وفقدان الوعي. وبعد الجماع أو الإنزال أو الحيض أو النفاس يجب الغسل.',
+  'STEPS.0.h': 'الاستعداد',
+  'STEPS.0.t': 'بدنك وثيابك ومكان صلاتك طاهرة، وأنت متوضئ ومتجه إلى القبلة. يستر الرجل على الأقل ما بين السرة والركبة، والمرأة كل بدنها إلا الوجه والكفين.',
+  'STEPS.1.h': 'النية',
+  'STEPS.1.t': 'انوِ بقلبك، مثلًا: «أصلي ركعتي الفجر لله». لا يلزم أن تتلفظ بها.',
+  'STEPS.2.h': 'تكبيرة الإحرام',
+  'STEPS.2.t': 'ارفع يديك إلى حذو أذنيك (والمرأة إلى كتفيها) وقل:',
+  'STEPS.3.h': 'القيام',
+  'STEPS.3.t': 'ضع يدك اليمنى على اليسرى، على صدرك أو بطنك، وانظر إلى موضع سجودك. وقل سرًّا:',
+  'STEPS.4.h': 'الفاتحة',
+  'STEPS.4.t': 'اقرأ سورة الفاتحة، فقراءتها لازمة في كل ركعة. ثم قل:',
+  'STEPS.5.h': 'سورة قصيرة',
+  'STEPS.5.t': 'في الركعتين الأوليين اقرأ بعدها سورة قصيرة أو آيات، مثل الإخلاص:',
+  'STEPS.6.h': 'الركوع',
+  'STEPS.6.t': 'قل «الله أكبر» واركع: ظهرك مستوٍ ويداك على ركبتيك. وقل 3 مرات:',
+  'STEPS.7.h': 'الرفع من الركوع',
+  'STEPS.7.t': 'قل الذكر الأول وأنت ترفع، فإذا استويت قائمًا فقل الثاني:',
+  'STEPS.8.h': 'السجود',
+  'STEPS.8.t': 'قل «الله أكبر» واسجد: الجبهة مع الأنف، واليدان، والركبتان، وأطراف القدمين على الأرض. وقل 3 مرات:',
+  'STEPS.9.h': 'الجلسة بين السجدتين',
+  'STEPS.9.t': 'قل «الله أكبر» وارفع رأسك واجلس قليلًا. وقل:',
+  'STEPS.10.h': 'السجدة الثانية',
+  'STEPS.10.t': 'قل «الله أكبر» واسجد مرة ثانية كما سبق. وبهذا تتم الركعة الأولى.',
+  'STEPS.11.h': 'الركعة الثانية',
+  'STEPS.11.t': 'قل «الله أكبر» وقم. وكرّر كل شيء من الفاتحة: الفاتحة، سورة قصيرة، الركوع، الرفع، السجدتان. تكبيرة الإحرام ودعاء الاستفتاح يكونان مرة واحدة في أول الصلاة فقط.',
+  'STEPS.12.h': 'التشهد',
+  'STEPS.12.t': 'بعد السجدة الثانية من الركعة الثانية اجلس ويداك على فخذيك. وقل – وارفع سبابتك اليمنى عند «أشهد أن لا إله إلا الله»:',
+  'STEPS.13.h': 'الصلاة على النبي ﷺ',
+  'STEPS.13.t': 'في الجلسة الأخيرة قل بعد ذلك:',
+  'STEPS.14.h': 'التسليم',
+  'STEPS.14.t': 'التفت برأسك إلى اليمين وسلّم، ثم إلى اليسار وسلّم مرة أخرى. وبهذا تمت صلاتك.',
+  'RAKAT_TEXT.rak': 'ركعات',
+  'RAKAT_TEXT.loud': 'جهرية',
+  'RAKAT_TEXT.quiet': 'سرية',
+  'RAKAT_TEXT.how': 'في الصلاة الثلاثية والرباعية تجلس بعد الركعة الثانية للتشهد الأول فقط ثم تقوم. وفي الركعتين الثالثة والرابعة تقرأ الفاتحة وحدها دون سورة. والجهر يكون في الركعتين الأوليين للإمام والمنفرد.'
+};
+PRAYER_NAMES.ar = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+KNOW.ar = [
+  'المذاهب الأربعة (الحنفي والشافعي والمالكي والحنبلي) تختلف في تفاصيل مثل وضع اليدين، وكلها معتبرة. وإذا شككت فاسأل إمام مسجدك.',
+  'الأخطاء في البداية أمر طبيعي، والله يعلم نيتك. تعلّم ذكرًا بعد ذكر – وصلِّ من الآن.',
+  'إذا نسيت شيئًا فاسجد سجدتين زائدتين في آخر الصلاة (سجود السهو). وتختلف الكيفية بحسب المذهب.'
+];
+const ROOTS = { PHRASES, UI, WUDU, WUDU_NOTE, STEPS, RAKAT_TEXT };
+for (const [path, text] of Object.entries(AR)) {
+  const keys = path.split('.');
+  let o = ROOTS[keys.shift()];
+  for (const k of keys) o = o[k];
+  o.ar = text;
+}

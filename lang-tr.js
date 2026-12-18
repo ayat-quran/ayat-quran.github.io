@@ -307,7 +307,7 @@ export default {
   "Vorschau der Vers-Karte {r}": "{r} ayet kartının önizlemesi",
   "Vorschau des Rückblicks": "Özet önizlemesi",
   "W": "B",
-  "Waschung &amp; Gebet Schritt für Schritt · 8 Sprachen": "Abdest &amp; namaz adım adım · 8 dil",
+  "Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen": "Abdest &amp; namaz adım adım · 9 dil",
   "Webseite": "Web sitesi",
   "Weicht deine Moschee ab, tippe oben rechts auf die Methode und pass die Minuten an.": "Caminin vakitleri farklıysa sağ üstteki yönteme dokun ve dakikaları ayarla.",
   "Weiter": "İleri",

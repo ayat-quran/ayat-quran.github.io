@@ -18,8 +18,8 @@ function phrase(id, L) {
     <div class="say">
       ${p.n || p.opt ? `<div class="say-tags">${p.n ? `<span class="tag">${p.n}${UI.times[L]}</span>` : ''}${p.opt ? `<span class="tag soft">${UI.optional[L]}</span>` : ''}</div>` : ''}
       <div class="say-ar" lang="ar">${p.ar}</div>
-      <div class="say-la">${h(p.la)}</div>
-      <div class="say-tl">${h(p.t[L])}</div>
+      ${L === 'ar' ? '' : `<div class="say-la">${h(p.la)}</div>`}
+      ${p.t[L] ? `<div class="say-tl">${h(p.t[L])}</div>` : ''}
     </div>`;
 }
 
@@ -43,7 +43,7 @@ export function renderLearn(app, L, iconPlay, iconBook) {
       <div class="t"><b>${h(UI.title[L])}</b><span>${h(UI.example[L])}</span></div>
       <span style="width:40px"></span>
     </header>
-    <main class="screen" style="padding-top:12px">
+    <main class="screen" style="padding-top:12px" dir="${L === 'ar' ? 'rtl' : 'ltr'}">
       <div class="lang-chips">${LANGS.map(([c, n]) => `<button data-learn-lang="${c}" class="${c === L ? 'on' : ''}">${n}</button>`).join('')}</div>
       <p class="muted" style="margin:14px 4px 0">${h(UI.intro[L])}</p>
 
@@ -70,11 +70,12 @@ export function renderLearn(app, L, iconPlay, iconBook) {
       <div class="card stack">${KNOW[L].map(k => `<div class="small">• ${h(k)}</div>`).join('')}</div>
       <p class="hint">${h(UI.langNote[L])}</p>
     </main>`;
-  fillQuran(app);
+  fillQuran(app, L);
 }
 
-async function fillQuran(app) {
-  const info = Q.editionInfo(settings.edition);
+async function fillQuran(app, L) {
+  // Auf Arabisch reicht der Originaltext; die Übersetzung nur, wenn sie eingeschaltet ist
+  const info = L === 'ar' && !settings.showTrans ? null : Q.editionInfo(settings.edition);
   for (const box of app.querySelectorAll('.quran-block')) {
     const n = +box.dataset.surah;
     try {
@@ -84,7 +85,7 @@ async function fillQuran(app) {
       box.innerHTML = ar.map((a, i) => `
         <div class="q-line">
           <div class="say-ar" lang="ar">${h(a)} <span class="v-end">﴿${Q.arNum(i + 1)}﴾</span></div>
-          <div class="say-la">${h(tr[i])}</div>
+          ${L === 'ar' ? '' : `<div class="say-la">${h(tr[i])}</div>`}
           ${tl ? `<div class="say-tl" dir="${dir}">${h(tl[i])}</div>` : ''}
           ${fn?.[i] ? `<div class="v-fn" dir="${dir}">${h(fn[i])}</div>` : ''}
         </div>`).join('');
