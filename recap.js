@@ -62,54 +62,61 @@ export async function draw(data, themeId = 'gold') {
   g.addColorStop(0, th.bg[0]); g.addColorStop(1, th.bg[1]);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.28)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 18;
-  arch(ctx); ctx.fillStyle = ARCH; ctx.fill();
-  ctx.restore();
-  if (th.outline) { arch(ctx); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(240,172,75,.7)'; ctx.stroke(); }
+  // Nur der Rand des Bogens, innen bleibt der Hintergrund sichtbar
+  const dark = th.id === 'black';
+  const C = dark
+    ? { line: GOLD, accent: GOLD, title: '#ffffff', text: LIGHT, soft: 'rgba(243,230,207,.7)' }
+    : { line: ARCH, accent: ARCH, title: ARCH, text: th.ink, soft: th.ink };
+  arch(ctx);
+  ctx.lineWidth = 12;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = C.line;
+  ctx.stroke();
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = GOLD;
+  ctx.fillStyle = C.accent;
   ctx.font = `700 34px ${LATIN}`;
   if ('letterSpacing' in ctx) ctx.letterSpacing = '8px';
   ctx.fillText(data.label, W / 2, 480);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = C.title;
   ctx.font = `800 104px ${LATIN}`;
   ctx.fillText(data.title, W / 2, 580);
 
   // Zahlen in zwei Spalten
   const cols = data.stats.length === 1 ? 1 : 2;
   const rows = Math.ceil(data.stats.length / cols);
-  // senkrecht mittig zwischen Titel (bis ~650) und Sure (ab ~1380)
+  // senkrecht mittig zwischen Titel (bis ~650) und Sure (ab ~1330)
   const rowH = 210, blockH = (rows - 1) * rowH + 110;
-  const y0 = 650 + (1380 - 650 - blockH) / 2 + 30;
+  const y0 = 650 + (1330 - 650 - blockH) / 2 + 30;
   data.stats.forEach(([v, l], i) => {
     const col = i % cols, row = Math.floor(i / cols);
     const lastAlone = cols === 2 && i === data.stats.length - 1 && data.stats.length % 2 === 1;
     const x = cols === 1 || lastAlone ? W / 2 : (col === 0 ? W / 2 - 205 : W / 2 + 205);
     const y = y0 + row * rowH;
-    ctx.fillStyle = GOLD;
+    ctx.fillStyle = C.accent;
     ctx.font = `800 96px ${LATIN}`;
     ctx.fillText(n(v), x, y);
-    ctx.fillStyle = LIGHT;
+    ctx.fillStyle = C.text;
     ctx.font = `500 34px ${LATIN}`;
     ctx.fillText(l, x, y + 72);
   });
 
   if (top) {
-    const y = 1420;
-    ctx.fillStyle = 'rgba(243,230,207,.7)';
+    const y = 1360;
+    ctx.fillStyle = C.soft;
+    ctx.globalAlpha = dark ? 1 : 0.7;
     ctx.font = `500 30px ${LATIN}`;
     ctx.fillText('Meine meistgelesene Sure', W / 2, y);
-    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = C.title;
     ctx.font = `700 46px ${LATIN}`;
     ctx.fillText(top.name, W / 2, y + 58);
     ctx.direction = 'rtl';
-    ctx.fillStyle = GOLD;
+    ctx.fillStyle = C.accent;
     ctx.font = '52px "Amiri Quran"';
-    ctx.fillText(top.ar, W / 2, y + 122);
+    ctx.fillText(top.ar, W / 2, y + 120);
     ctx.direction = 'ltr';
   }
 
