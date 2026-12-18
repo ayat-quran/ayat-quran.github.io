@@ -1,4 +1,5 @@
 // Rezitation: spielt Verse einer Sure nacheinander ab, mit Wiederholen und Sperrbildschirm-Steuerung.
+import * as ST from './stats.js';
 import { settings, surah, audioUrl, RECITERS } from './quran.js';
 
 const el = new Audio();
@@ -28,6 +29,8 @@ function load(s, v, basmala) {
 function nextOf(s, v, basmala) {
   // Lernmodus: nur diesen Vers, so oft wie gewünscht
   if (state.only) return state.only > 1 ? { s, v } : null;
+  // Abschnitt (z. B. 20:25-28): nach dem letzten Vers aufhören
+  if (state.until && state.until.s === s && v >= state.until.v && !basmala) return null;
   if (basmala) return { s, v: 1 };
   if (state.repeat === 'verse') return { s, v };
   if (v < surah(s).verses) return { s, v: v + 1 };
@@ -38,11 +41,13 @@ function nextOf(s, v, basmala) {
 // Basmala vor Vers 1 jeder Sure außer Al-Fatiha (dort ist sie Vers 1) und At-Tauba.
 export function play(s, v = 1) {
   state.only = 0;
+  state.until = null;
   load(s, v, v === 1 && s !== 1 && s !== 9);
 }
 // Nur einen Vers abspielen, times-mal hintereinander (für den Lernpfad)
 export function playOnly(s, v, times = 1) {
   state.only = times;
+  state.until = null;
   load(s, v, false);
 }
 export function toggle() {
@@ -50,8 +55,15 @@ export function toggle() {
   if (el.paused) el.play().catch(() => {});
   else el.pause();
 }
+// Nur die Verse from bis to einer Sure abspielen (ohne Basmala)
+export function playRange(s, from, to) {
+  state.only = 0;
+  state.until = { s, v: to };
+  load(s, from, false);
+}
 export function stop() {
   state.only = 0;
+  state.until = null;
   el.pause();
   el.removeAttribute('src');
   el.load();
@@ -75,6 +87,7 @@ el.addEventListener('playing', () => { state.playing = true; state.loading = fal
 el.addEventListener('pause', () => { state.playing = false; emit(); });
 el.addEventListener('waiting', () => { state.loading = true; emit(); });
 el.addEventListener('ended', () => {
+  if (!state.basmala && state.s) ST.listened(state.s);
   const n = nextOf(state.s, state.v, state.basmala);
   if (state.only) state.only = n ? state.only - 1 : 0;
   if (n) load(n.s, n.v, false);

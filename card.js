@@ -25,14 +25,14 @@ export const THEMES = [
   { id: 'black', name: 'Schwarz', bg: ['#26262a', '#000000'], ink: '#f6c27a', ar: '#f0ac4b', outline: true },
   { id: 'silver', name: 'Silber', bg: ['#f2f4f7', '#a4aab5'], ink: '#1b1f27', ar: '#0f1729' }
 ];
-const ARCH = '#0f1729', GOLD = '#f0ac4b', LIGHT = '#f3e6cf';
+export const ARCH = '#0f1729', GOLD = '#f0ac4b', LIGHT = '#f3e6cf';
 
-const W = 1080, H = 1920; // Format für Status und Story
-const LATIN = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+export const W = 1080, H = 1920; // Format für Status und Story
+export const LATIN = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
 
 // Bogen wie im Icon (Pfad "M156 420V260c0-64 56-100 100-146 44 46 100 82 100 146v160z", hochskaliert)
-const A = { l: 110, r: 970, bottom: 1600, side: 640, top: 210 };
-function arch(ctx) {
+export const A = { l: 110, r: 970, bottom: 1600, side: 640, top: 210 };
+export function arch(ctx) {
   const hw = (A.r - A.l) / 2, mid = A.l + hw, ch = A.side - A.top;
   const sx = hw / 100, sy = ch / 146;
   ctx.beginPath();

@@ -7,6 +7,9 @@ import * as RM from './ramadan.js';
 import * as PT from './path.js';
 import * as CD from './card.js';
 import * as TH from './theme.js';
+import * as ST from './stats.js';
+import * as MO from './moments.js';
+import * as RC from './recap.js';
 import { POSES } from './poses.js';
 
 const { settings, save } = Q;
@@ -59,6 +62,7 @@ function parseHash() {
   if (p[0] === 'learn') return { tab: 'prayer', learn: true };
   if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
   if (p[0] === 'path') return { tab: 'prayer', path: true };
+  if (p[0] === 'moment' && MO.mood(p[1])) return { tab: 'read', moment: p[1] };
   return { tab: ['read', 'listen', 'prayer', 'mosques', 'more'].includes(p[0]) ? p[0] : 'read' };
 }
 const go = hash => { location.hash = hash; };
@@ -77,6 +81,7 @@ function render(keepSheet = false) {
   if (route.learn) return LR.renderLearn(app, null, I.play, I.book);
   if (route.ramadan) return cleanup.push(RM.render(app, I));
   if (route.path) return PT.render(app);
+  if (route.moment) return renderMoment(route.moment);
   ({ read: renderHome, listen: renderListen, prayer: renderPrayer, mosques: renderMosques, more: renderMore })[route.tab]();
 }
 
@@ -112,6 +117,8 @@ function renderHome() {
         </div>`}
       <div class="section-h">Vers des Tages</div>
       <div class="card daily" id="daily"><div class="small muted">Lädt …</div></div>
+      <div class="section-h">Vers für deinen Moment</div>
+      <div class="mood-chips">${MO.MOODS.map(m => `<button data-go="#/moment/${m.id}"><span aria-hidden="true">${m.icon}</span>${h(m.label)}</button>`).join('')}</div>
       ${settings.bookmarks.length ? `
         <div class="section-h">Lesezeichen</div>
         <div class="list">${settings.bookmarks.slice(0, 5).map(b => {
@@ -237,8 +244,17 @@ async function renderReader(n, startV) {
     clearTimeout(timer);
     timer = setTimeout(() => { settings.last = { s: n, v: Math.min(...vis) }; save(); }, 600);
   }, { rootMargin: '-90px 0px -55% 0px' });
-  document.querySelectorAll('.verse').forEach(el => io.observe(el));
-  cleanup.push(() => { io.disconnect(); clearTimeout(timer); });
+  // Für den eigenen Rückblick: ein Vers zählt als gelesen, wenn er gut 2 Sekunden im Bild war
+  const seenT = new Map();
+  const io2 = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      const v = +e.target.dataset.v;
+      if (e.isIntersecting) { if (!seenT.has(v)) seenT.set(v, setTimeout(() => ST.read(n, v), 2200)); }
+      else { clearTimeout(seenT.get(v)); seenT.delete(v); }
+    }
+  }, { threshold: 0.6 });
+  document.querySelectorAll('.verse').forEach(el => { io.observe(el); io2.observe(el); });
+  cleanup.push(() => { io.disconnect(); io2.disconnect(); clearTimeout(timer); seenT.forEach(clearTimeout); });
   if (!settings.last || settings.last.s !== n) { settings.last = { s: n, v: startV || 1 }; save(); }
 }
 
@@ -251,6 +267,48 @@ function toggleMark(s, v, btn) {
   toast(i < 0 ? 'Lesezeichen gesetzt' : 'Lesezeichen entfernt');
 }
 
+// ---------- Vers für deinen Moment ----------
+async function renderMoment(id) {
+  const m = MO.mood(id);
+  const info = Q.editionInfo(settings.edition);
+  app.innerHTML = `
+    <header class="reader-head">
+      <button class="icon-btn" data-act="back" aria-label="Zurück">${I.back}</button>
+      <div class="t"><b>${h(m.label)}</b><span>Vers für deinen Moment</span></div>
+      <span style="width:40px"></span>
+    </header>
+    <main class="screen" style="padding-top:12px">
+      <p class="hint" style="margin-top:0;font-size:15px"><span aria-hidden="true">${m.icon}</span> ${h(m.intro)}</p>
+      <div id="mo-list"><div class="card"><div class="small muted">Lädt …</div></div></div>
+      <div class="section-h">Andere Momente</div>
+      <div class="mood-chips">${MO.MOODS.filter(x => x.id !== id).map(x => `<button data-go="#/moment/${x.id}"><span aria-hidden="true">${x.icon}</span>${h(x.label)}</button>`).join('')}</div>
+      <p class="hint" style="text-align:center">Auswahl der Verse: Ayat · Arabischer Text: Tanzil Project${info ? ` · Übersetzung: ${h(info.a)}, Quelle: QuranEnc.com` : ''}</p>
+    </main>`;
+  const list = document.getElementById('mo-list');
+  try {
+    const refs = m.refs.map(MO.parseRef);
+    const suras = [...new Set(refs.map(r => r.s))];
+    const load = ed => Promise.all(suras.map(s => Q.chapter(ed, s))).then(a => Object.fromEntries(suras.map((s, i) => [s, a[i]])));
+    const [ar, tl, tr] = await Promise.all([load(Q.ARABIC), load(Q.TRANSLIT), info ? load(settings.edition).catch(() => null) : null]);
+    if (!list.isConnected) return;
+    const vs = r => Array.from({ length: r.to - r.from + 1 }, (_, i) => r.from + i);
+    list.innerHTML = refs.map(r => `
+      <div class="card mo-card">
+        <div class="daily-ar" lang="ar">${vs(r).map(v => `${h(ar[r.s][v - 1])} <span class="v-end">﴿${Q.arNum(v)}﴾</span>`).join(' ')}</div>
+        <div class="say-la">${h(vs(r).map(v => tl[r.s][v - 1]).join(' '))}</div>
+        ${tr ? `<div class="say-tl" dir="${info?.d === 'rtl' ? 'rtl' : 'ltr'}">${h(vs(r).map(v => tr[r.s][v - 1]).join(' '))}</div>` : ''}
+        <div class="small muted" style="margin-top:6px">${h(Q.surah(r.s).name)} ${r.s}:${r.from}${r.to > r.from ? '–' + r.to : ''}</div>
+        <div class="daily-act">
+          <button class="pill-btn ghost" data-mo-play="${r.s}|${r.from}|${r.to}">${I.play} Anhören</button>
+          <button class="pill-btn ghost" data-card="${r.s}|${r.from}">${I.share} Bild</button>
+          <button class="pill-btn ghost" data-go="#/s/${r.s}/${r.from}">${I.book}</button>
+        </div>
+      </div>`).join('');
+  } catch {
+    if (list.isConnected) list.innerHTML = `<div class="card empty"><p>Die Verse konnten nicht geladen werden.</p><p class="small muted">${navigator.onLine ? 'Bitte gleich nochmal versuchen.' : 'Kein Internet. Speichere den Quran unter „Mehr → Offline speichern“.'}</p></div>`;
+  }
+}
+
 // Tagesvers auf der Startseite füllen
 async function fillDaily() {
   const box = document.getElementById('daily');
@@ -260,6 +318,7 @@ async function fillDaily() {
   try {
     const [ar, tl, tr] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s), info ? Q.chapter(settings.edition, s).catch(() => null) : null]);
     if (!box.isConnected) return;
+    ST.dailyVerse();
     box.innerHTML = `
       <div class="daily-ar" lang="ar">${h(ar[v - 1])}</div>
       <div class="say-la">${h(tl[v - 1])}</div>
@@ -596,6 +655,8 @@ function renderMore() {
         <div class="hadith-src">Sahih Muslim 1893</div>
         <button class="pill-btn" data-act="share-app">${I.share} Ayat teilen</button>
       </div>
+      <div class="section-h">Rückblick</div>
+      <div class="list"><button class="set" data-act="recap-year"><span style="font-size:20px;width:22px;text-align:center" aria-hidden="true">🎁</span><div class="grow">Mein ${RM.now().getFullYear()} mit Ayat<div class="small muted">Deine Zahlen als Bild zum Teilen</div></div></button></div>
       <div class="section-h">Darstellung</div>
       <div class="list"><button class="set" data-act="appearance">${I.moon}<div class="grow">Hell, Dunkel &amp; Farbe</div><span class="val">${h(TH.MODES.find(m => m[0] === (settings.themeMode || 'system'))[1])}</span></button></div>
       <div class="section-h">Lesen</div>
@@ -770,10 +831,48 @@ function aboutSheet() {
       <div>Kein Konto, keine Werbung, kein Tracking. Lesezeichen und Einstellungen bleiben nur auf deinem iPhone.</div>
       <div>Übersetzungen werden von QuranEnc.com geladen, Rezitationen von everyayah.com.</div>
       <div>Dein Standort verlässt das iPhone nicht. Für Moscheen und den Ortsnamen lädt die App nur grobe Kartenausschnitte von rund 50 × 50 km von ihrer eigenen Adresse (ayat-quran.github.io) und rechnet die Entfernungen auf dem Gerät aus.</div>
+      <div>Für den Rückblick zählt die App, wie viele Verse du liest und anhörst. Diese Zahlen liegen nur auf deinem Gerät und werden nirgendwohin gesendet. Sie verlassen das Handy nur, wenn du selbst ein Rückblick-Bild teilst.</div>
       <div>Routen öffnest du selbst in Apple Karten oder Google Maps. Erst dann gehen das Ziel und dein Standort an den jeweiligen Anbieter.</div>
       <div>Die App liegt bei GitHub Pages (GitHub Inc., USA). Beim Aufruf speichert GitHub technisch nötige Daten wie deine IP-Adresse.</div>
       <div>Die Gebetszeiten werden ohne Internet berechnet.</div>
     </div>`);
+}
+
+// ---------- Rückblick ----------
+function recapSheet(kind) {
+  const data = RC.build(kind);
+  if (data.stats.length < 2) {
+    return openSheet('Rückblick', `<div class="card empty"><p>Noch zu wenig für einen Rückblick.</p><p class="small muted">Die App zählt mit, wenn du Verse liest, anhörst oder den Vers des Tages ansiehst${kind === 'ramadan' ? ', und wenn du Fastentage und Juz abhakst' : ''}. Alles bleibt auf deinem Handy.</p></div>`);
+  }
+  let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'gold';
+  openSheet(kind === 'ramadan' ? 'Mein Ramadan' : 'Mein Jahr', `
+    <div class="card-prev"><div class="loading">Bild wird erstellt …</div></div>
+    <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-rtheme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="Farbe ${h(t.name)}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
+    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-recap-share>Teilen</button>
+    <p class="hint">Die Zahlen hat nur dein Handy gezählt. Niemand außer dir sieht sie, bis du das Bild teilst.</p>`, async sheet => {
+    let canvas = null;
+    const prev = sheet.querySelector('.card-prev');
+    const paint = async () => {
+      canvas = await RC.draw(data, theme);
+      if (!prev.isConnected) return;
+      prev.innerHTML = `<img alt="Vorschau des Rückblicks" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
+    };
+    paint();
+    sheet.addEventListener('click', async e => {
+      const t = e.target.closest('[data-rtheme]');
+      if (t) {
+        theme = t.dataset.rtheme;
+        settings.cardTheme = theme; save();
+        sheet.querySelectorAll('[data-rtheme]').forEach(b => b.classList.toggle('on', b === t));
+        return paint();
+      }
+      if (e.target.closest('[data-recap-share]') && canvas) {
+        const r = await CD.share(canvas, 'rueckblick', data.title.replace(/\D/g, ''));
+        if (r === 'downloaded') toast('Bild gespeichert');
+        else if (r === 'failed') toast('Teilen nicht möglich');
+      }
+    });
+  });
 }
 
 // ---------- Darstellung ----------
@@ -869,6 +968,7 @@ document.addEventListener('click', async e => {
   if (d.learnLang) { LR.setLearnLang(d.learnLang); const y = scrollY; LR.renderLearn(app, d.learnLang, I.play, I.book); return window.scrollTo(0, y); }
   if (d.learnPlay) { const n = +d.learnPlay; return A.state.s === n ? A.toggle() : A.play(n, 1); }
   if (d.play) return A.play(route.s, +d.play);
+  if (d.moPlay) { const [ms, mf, mt] = d.moPlay.split('|').map(Number); return A.playRange(ms, mf, mt); }
   if (d.mark) return toggleMark(route.s, +d.mark, b);
   if (d.share) return shareChoice(route.s, +d.share);
   if (d.card) { const [cs, cv] = d.card.split('|').map(Number); closeSheet(); return cardSheet(cs, cv); }
@@ -885,6 +985,8 @@ document.addEventListener('click', async e => {
     case 'pick-reciter': return reciterSheet();
     case 'prayer-settings': return prayerSettingsSheet();
     case 'appearance': return appearanceSheet();
+    case 'recap-year': return recapSheet('year');
+    case 'recap-ramadan': return recapSheet('ramadan');
     case 'locate': return doLocate();
     case 'locate-mosques': mosqueCache = null; return doLocate();
     case 'compass': return startCompass();

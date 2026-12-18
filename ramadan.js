@@ -15,7 +15,7 @@ export function now() {
 
 // Hijri-Datum nach Umm al-Qura, verschoben um die eigene Abweichung (Mondsichtung der Gemeinde)
 const hf = (() => { try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }); } catch { return null; } })();
-function hijriParts(date) {
+export function hijriParts(date) {
   if (!hf) return null;
   const d = new Date(date.getTime() - (settings.ramShift || 0) * DAY);
   const p = Object.fromEntries(hf.formatToParts(d).filter(x => x.type !== 'literal').map(x => [x.type, parseInt(x.value, 10)]));
@@ -83,7 +83,9 @@ export function render(app, icons) {
           <div>✅ <b>Fastentracker</b> für alle 30 Tage</div>
           <div>📖 <b>Quran in 30 Tagen</b>: jeden Tag ein Juz, mit Haken</div>
           <div>✨ <b>Die letzten 10 Nächte</b> hervorgehoben</div>
+          <div>🎁 <b>Dein Ramadan-Rückblick</b> zum Teilen, ab dem 20. Tag</div>
         </div>
+        ${hijriParts(nowD)?.m === 10 ? '<button class="pill-btn" style="width:100%;justify-content:center;margin-top:14px" data-act="recap-ramadan">🎁 Mein Ramadan-Rückblick</button>' : ''}
         ${shift}
       </main>`;
     return () => {};
@@ -106,6 +108,7 @@ export function render(app, icons) {
         <div class="big num" id="ram-cd">–</div>
         <div class="ram-times"><div><span>Imsak</span><b class="num">${fmt(imsak)}</b></div><div><span>Iftar</span><b class="num">${fmt(t.maghrib)}</b></div></div>
       </div>` : `<div class="card empty"><p>Für Imsak und Iftar braucht die App deinen Standort.</p><button class="pill-btn" data-go="#/prayer">Zum Gebet-Tab</button></div>`}
+      ${r.day >= 20 ? '<button class="pill-btn" style="width:100%;justify-content:center;margin-top:14px" data-act="recap-ramadan">🎁 Mein Ramadan-Rückblick</button>' : ''}
       <div class="section-h">Imsak</div>
       <div class="seg">${[0, 5, 10].map(v => `<button data-imsak="${v}" class="${imsakMin === v ? 'on' : ''}">${v ? v + ' min vor Fadschr' : 'Wie Fadschr'}</button>`).join('')}</div>
       <p class="hint">Diyanet setzt Imsak gleich Fadschr. Manche Gemeinden hören zur Sicherheit ein paar Minuten früher auf zu essen.</p>

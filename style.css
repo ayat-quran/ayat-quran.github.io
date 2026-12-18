@@ -319,3 +319,11 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .time-row label { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .time-row input { font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .theme-dot.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Vers für deinen Moment */
+.mood-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mood-chips button { border: 0; background: var(--card); box-shadow: var(--shadow), inset 0 0 0 1px var(--line); color: var(--ink); border-radius: 99px; padding: 9px 14px; font-size: 14.5px; font-weight: 600; display: inline-flex; gap: 7px; align-items: center; }
+.mood-chips button:active { background: var(--accent-soft); }
+.mo-card { margin-bottom: 12px; }
+.mo-card .daily-act .pill-btn:last-child { flex: none; padding: 10px 14px; }
+.daily-act .pill-btn svg { width: 18px; height: 18px; }
