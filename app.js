@@ -128,9 +128,9 @@ function renderHome() {
           return `<button class="row" data-go="#/s/${b.s}/${b.v}"><span style="color:var(--accent)">${I.markOn.replace('<svg', '<svg width="20" height="20"')}</span><div class="grow"><div class="name">${h(s.name)} ${b.s}:${b.v}</div><div class="small muted">${h(s.de)}</div></div><span class="chev">${I.right}</span></button>`;
         }).join('')}</div>
         ${settings.bookmarks.length > 5 ? `<button class="pill-btn ghost" style="margin-top:10px" data-act="all-marks">${tx('Alle Lesezeichen')}</button>` : ''}` : ''}
-      <div class="section-h">Quran</div>
+      <div class="section-h">${tx('Quran')}</div>
       <label class="search">${I.search}<input id="q" type="search" placeholder="${tx('Sure suchen oder z. B. 2:255')}" value="${h(homeQuery)}" autocomplete="off" enterkeyhint="go"></label>
-      <div class="seg" style="margin-bottom:12px"><button data-list="surah" class="${settings.listMode !== 'juz' ? 'on' : ''}">${tx('Suren')}</button><button data-list="juz" class="${settings.listMode === 'juz' ? 'on' : ''}">Juz</button></div>
+      <div class="seg" style="margin-bottom:12px"><button data-list="surah" class="${settings.listMode !== 'juz' ? 'on' : ''}">${tx('Suren')}</button><button data-list="juz" class="${settings.listMode === 'juz' ? 'on' : ''}">${tx('Juz')}</button></div>
       <div id="list"></div>
     </main>`;
   fillList();
@@ -156,7 +156,7 @@ function fillList() {
   if (settings.listMode === 'juz' && !q) {
     html += '<div class="list">' + Q.juzStarts().map(([s, v], i) => {
       const su = Q.surah(s);
-      return `<button class="row" data-go="#/s/${s}/${v}"><div class="badge"><span>${i + 1}</span></div><div class="grow"><div class="name">Juz ${i + 1}</div><div class="small muted">${tx('beginnt bei {s}', { s: `${h(su.name)} ${s}:${v}` })}</div></div><span class="chev">${I.right}</span></button>`;
+      return `<button class="row" data-go="#/s/${s}/${v}"><div class="badge"><span>${i + 1}</span></div><div class="grow"><div class="name">${tx('Juz')} ${i + 1}</div><div class="small muted">${tx('beginnt bei {s}', { s: `${h(su.name)} ${s}:${v}` })}</div></div><span class="chev">${I.right}</span></button>`;
     }).join('') + '</div>';
   } else {
     const nq = norm(q);
@@ -187,7 +187,7 @@ async function renderReader(n, startV) {
       <div class="surah-banner">
         <div class="ar">${h(s.ar)}</div>
         <div class="de">${h(s.name)}</div>
-        <div class="meta">${h(s.de)} · ${s.place} · ${plural(s.verses, '{n} Vers', '{n} Verse')} · Juz ${s.juz}</div>
+        <div class="meta">${h(s.de)} · ${s.place} · ${plural(s.verses, '{n} Vers', '{n} Verse')} · ${tx('Juz')} ${s.juz}</div>
       </div>
       ${n !== 1 && n !== 9 ? '<div class="basmala">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>' : ''}
       <div id="verses"><div class="loading">${tx('Lade Sure …')}</div></div>
@@ -323,8 +323,8 @@ async function fillDaily() {
     ST.dailyVerse();
     box.innerHTML = `
       <div class="daily-ar" lang="ar">${h(ar[v - 1])}</div>
-      <div class="say-la">${h(tl[v - 1])}</div>
-      ${tr ? `<div class="say-tl" dir="${info?.d === 'rtl' ? 'rtl' : 'ltr'}">${h(tr[v - 1])}</div>` : ''}
+      ${settings.showTranslit ? `<div class="say-la">${h(tl[v - 1])}</div>` : ''}
+      ${tr && settings.showTrans ? `<div class="say-tl" dir="${info?.d === 'rtl' ? 'rtl' : 'ltr'}">${h(tr[v - 1])}</div>` : ''}
       <div class="small muted" style="margin-top:6px">${h(Q.surah(s).name)} ${s}:${v}</div>
       <div class="daily-act">
         <button class="pill-btn" data-card="${s}|${v}">${tx('Als Bild teilen')}</button>
@@ -516,7 +516,7 @@ function renderPrayer() {
           <div class="n">${tx(de)}<small>${ar}</small></div>
           <div class="v">${fmtTime(t[k])}</div>
         </div>`).join('')}</div>
-      <div class="section-h">Qibla</div>
+      <div class="section-h">${tx('Qibla')}</div>
       <div class="card">
         <div class="compass-wrap">
           <div class="compass" id="compass">
@@ -888,7 +888,10 @@ function uiLangSheet() {
     sheet.addEventListener('click', e => {
       const b = e.target.closest('[data-uilang]');
       if (!b) return;
+      const wasRtl = LG.isRtl();
       LG.setLang(b.dataset.uilang);
+      // Wechsel der Schreibrichtung: Seite neu laden, sonst bleibt das Layout halb gespiegelt
+      if (wasRtl !== LG.isRtl()) return location.reload();
       closeSheet();
       render();
       renderPlayer();

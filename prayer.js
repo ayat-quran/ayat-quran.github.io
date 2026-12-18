@@ -76,5 +76,5 @@ export function locate() {
 }
 
 export function hijri(date = new Date()) {
-  try { return new Intl.DateTimeFormat(uiLang() + '-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(date); } catch { return ''; }
+  try { return new Intl.DateTimeFormat(uiLang() + '-u-ca-islamic-umalqura' + (uiLang() === 'ar' ? '-nu-latn' : ''), { day: 'numeric', month: 'long', year: 'numeric' }).format(date); } catch { return ''; }
 }

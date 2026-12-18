@@ -62,7 +62,7 @@ export function render(app, icons) {
   const head = `
     <header class="reader-head">
       <button class="icon-btn" data-act="back" aria-label="${tx('Zurück')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
-      <div class="t"><b>Ramadan ${r.year}</b><span>${r.active ? tx('Tag {d} von 30', { d: r.day }) : tx('Vorbereitung')}</span></div>
+      <div class="t"><b>${tx('Ramadan {y}', { y: r.year })}</b><span>${r.active ? tx('Tag {d} von 30', { d: r.day }) : tx('Vorbereitung')}</span></div>
       <span style="width:40px"></span>
     </header>`;
   const shift = `

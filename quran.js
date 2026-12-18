@@ -64,12 +64,12 @@ export async function loadMeta() {
   return meta;
 }
 // Sprache der Oberfläche: Englisch ist Standard, Deutsch und Türkisch wählbar
-export const uiLang = () => (settings.uiLang === 'de' || settings.uiLang === 'tr') ? settings.uiLang : 'en';
-const PLACE = { en: ['Mecca', 'Medina'], de: ['Mekka', 'Medina'], tr: ['Mekke', 'Medine'] };
+export const uiLang = () => ['de', 'tr', 'ar'].includes(settings.uiLang) ? settings.uiLang : 'en';
+const PLACE = { en: ['Mecca', 'Medina'], de: ['Mekka', 'Medina'], tr: ['Mekke', 'Medine'], ar: ['مكية', 'مدنية'] };
 // de = Bedeutung des Namens in der Sprache der Oberfläche (Deutsch eigene Liste, sonst Englisch aus Tanzil)
 export const surah = n => {
   const s = meta.s[n - 1], L = uiLang();
-  return { n, name: s[0], ar: s[1], en: s[2], verses: s[3], place: PLACE[L][s[4] === 'M' ? 0 : 1], page: s[5], juz: s[6], de: L === 'de' ? DE_NAMES[n - 1] : s[2], deName: DE_NAMES[n - 1] };
+  return { n, name: s[0], ar: s[1], en: s[2], verses: s[3], place: PLACE[L][s[4] === 'M' ? 0 : 1], page: s[5], juz: s[6], de: L === 'de' ? DE_NAMES[n - 1] : L === 'ar' ? s[1] : s[2], deName: DE_NAMES[n - 1] };
 };
 export const surahs = () => meta.s.map((_, i) => surah(i + 1));
 export const juzStarts = () => meta.juz;

@@ -4,7 +4,7 @@ import * as Q from './quran.js';
 import * as ST from './stats.js';
 import * as RM from './ramadan.js';
 import * as PT from './path.js';
-import { tx, fmtNum } from './i18n.js';
+import { tx, fmtNum, isRtl } from './i18n.js';
 import { THEMES, W, H, LATIN, A, frame, palette } from './card.js';
 
 const { settings } = Q;
@@ -70,7 +70,10 @@ export async function draw(data, themeId = 'gold') {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = C.accent;
   ctx.font = `700 34px ${LATIN}`;
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '8px';
+  // Arabische Schrift darf keinen Buchstabenabstand bekommen, sonst reißen die Verbindungen
+  const uiDir = isRtl() ? 'rtl' : 'ltr';
+  ctx.direction = uiDir;
+  if ('letterSpacing' in ctx && !isRtl()) ctx.letterSpacing = '8px';
   ctx.fillText(data.label, W / 2, 480);
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   ctx.fillStyle = C.title;
@@ -93,6 +96,7 @@ export async function draw(data, themeId = 'gold') {
     ctx.fillText(n(v), x, y);
     ctx.fillStyle = C.text;
     ctx.font = `500 34px ${LATIN}`;
+    ctx.direction = uiDir;
     ctx.fillText(l, x, y + 72);
   });
 
@@ -101,7 +105,9 @@ export async function draw(data, themeId = 'gold') {
     ctx.fillStyle = C.soft;
     ctx.globalAlpha = dark ? 1 : 0.7;
     ctx.font = `500 30px ${LATIN}`;
+    ctx.direction = uiDir;
     ctx.fillText(tx('Meine meistgelesene Sure'), W / 2, y);
+    ctx.direction = 'ltr';
     ctx.globalAlpha = 1;
     ctx.fillStyle = C.title;
     ctx.font = `700 46px ${LATIN}`;

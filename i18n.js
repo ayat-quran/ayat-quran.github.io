@@ -3,12 +3,14 @@
 import { settings, save, uiLang } from './quran.js';
 import EN from './lang-en.js';
 import TR from './lang-tr.js';
+import AR from './lang-ar.js';
 
-export const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['tr', 'Türkçe']];
-const DICT = { en: EN, tr: TR };
-const LOCALE = { en: 'en-GB', de: 'de-DE', tr: 'tr-TR' };
+export const LANGS = [['en', 'English'], ['de', 'Deutsch'], ['tr', 'Türkçe'], ['ar', 'العربية']];
+const DICT = { en: EN, tr: TR, ar: AR };
+// Arabisch mit westlichen Ziffern, damit Zahlen im Text und in Uhrzeiten gleich aussehen
+const LOCALE = { en: 'en-GB', de: 'de-DE', tr: 'tr-TR', ar: 'ar-u-nu-latn' };
 // Passende Quran-Übersetzung, solange man selbst keine gewählt hat
-const EDITION = { en: 'english_saheeh', de: 'german_bubenheim', tr: 'turkish_rwwad' };
+const EDITION = { en: 'english_saheeh', de: 'german_bubenheim', tr: 'turkish_rwwad', ar: 'english_saheeh' };
 
 export const lang = uiLang;
 export const locale = () => LOCALE[lang()];
@@ -37,15 +39,24 @@ export function syncEdition() {
   if (!settings.editionPicked) settings.edition = EDITION[lang()];
 }
 
+export const isRtl = () => lang() === 'ar';
+const applyDir = () => {
+  document.documentElement.lang = lang();
+  document.documentElement.dir = isRtl() ? 'rtl' : 'ltr';
+};
+
 export function setLang(L) {
+  // Wer Arabisch liest, braucht Lautschrift und Übersetzung meist nicht: beim Wechsel aus- bzw. wieder einschalten
+  if (L === 'ar' && lang() !== 'ar') { settings.showTranslit = false; settings.showTrans = false; }
+  if (L !== 'ar' && lang() === 'ar') { settings.showTranslit = true; settings.showTrans = true; }
   settings.uiLang = L;
   syncEdition();
   save();
-  document.documentElement.lang = L;
+  applyDir();
 }
 
 export function init() {
   syncEdition();
   save();
-  document.documentElement.lang = lang();
+  applyDir();
 }

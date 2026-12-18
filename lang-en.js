@@ -1,5 +1,9 @@
 // Englische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "Qibla": "Qibla",
+  "Ramadan {y}": "Ramadan {y}",
+  "Quran": "Quran",
+  "Juz": "Juz",
   "{l} von {t} Versen": "{l} of {t} verses",
   "Dein Fortschritt": "Your progress",
   "(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.": "(Encyclopedia of the Translations of the Meanings of the Noble Quran), unchanged, with footnotes.",

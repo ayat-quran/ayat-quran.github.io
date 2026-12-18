@@ -92,7 +92,7 @@ a { color: var(--accent-ink); }
 
 /* Surenliste */
 .list { background: var(--card); border-radius: 22px; box-shadow: var(--shadow); overflow: hidden; }
-.row { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border: 0; background: none; width: 100%; text-align: left; border-bottom: 1px solid var(--line); }
+.row { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border: 0; background: none; width: 100%; text-align: start; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: 0; }
 .row:active { background: var(--line); }
 .badge { width: 40px; height: 40px; flex: none; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--accent-ink); background: var(--accent-soft); border-radius: 12px; transform: rotate(45deg); }
@@ -123,7 +123,7 @@ a { color: var(--accent-ink); }
 .verse.active { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
 .verse.flash { background: var(--accent-soft); }
 .v-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.v-no { font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 99px; padding: 3px 10px; margin-right: auto; }
+.v-no { font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 99px; padding: 3px 10px; margin-inline-end: auto; }
 .v-act { width: 34px; height: 34px; border: 0; background: none; color: var(--muted); border-radius: 50%; display: grid; place-items: center; }
 .v-act svg { width: 19px; height: 19px; }
 .v-act.on { color: var(--accent); }
@@ -186,17 +186,17 @@ a { color: var(--accent-ink); }
 .dist { font-weight: 700; color: var(--accent-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* Einstellungen */
-.set { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; text-align: left; }
+.set { display: flex; align-items: center; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--line); width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; text-align: start; }
 .set:last-child { border-bottom: 0; }
 .set .grow { flex: 1; min-width: 0; }
 .set > svg { width: 22px; height: 22px; flex: none; color: var(--accent); }
-.set .val { color: var(--muted); font-size: 15px; max-width: 50%; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set .val { color: var(--muted); font-size: 15px; max-width: 50%; text-align: end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .switch { appearance: none; -webkit-appearance: none; width: 51px; height: 31px; border-radius: 99px; background: var(--line); position: relative; flex: none; transition: background .2s; margin: 0; }
 .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 4px rgba(0, 0, 0, .2); transition: transform .2s; }
 .switch:checked { background: var(--good); }
 .switch:checked::after { transform: translateX(20px); }
 input[type=range] { width: 100%; accent-color: var(--accent); }
-select.plain { border: 0; background: transparent; color: var(--muted); text-align: right; font-size: 15px; max-width: 55%; }
+select.plain { border: 0; background: transparent; color: var(--muted); text-align: end; font-size: 15px; max-width: 55%; }
 
 /* Sheet */
 .overlay { position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, .4); display: flex; align-items: flex-end; animation: fade .2s; }
@@ -205,7 +205,7 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; position: sticky; top: -8px; background: var(--bg); padding: 6px 0; z-index: 2; }
 .sheet-head h2 { margin: 0; font-size: 20px; }
 .sheet-head button { border: 0; background: none; color: var(--accent-ink); font-weight: 650; font-size: 16px; }
-.check-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; text-align: left; }
+.check-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); width: 100%; border-left: 0; border-right: 0; border-top: 0; background: none; text-align: start; }
 .check-row:last-child { border-bottom: 0; }
 .check-row .grow { flex: 1; min-width: 0; }
 .check-row .tick { color: var(--accent); font-weight: 800; width: 20px; }
@@ -219,7 +219,7 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .empty svg { width: 44px; height: 44px; color: var(--accent); }
 
 /* Beten lernen */
-.learn-card { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: left; margin-top: 14px; padding: 14px 16px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
+.learn-card { display: flex; align-items: center; gap: 14px; width: 100%; border: 0; text-align: start; margin-top: 14px; padding: 14px 16px; border-radius: 22px; background: var(--card); box-shadow: var(--shadow); }
 .learn-card .lc-pose { width: 52px; height: 52px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); display: grid; place-items: center; flex: none; }
 .learn-card .lc-pose svg { width: 50px; height: 50px; }
 .learn-card .lc-pose { color: var(--ink); }
@@ -327,3 +327,7 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .mo-card { margin-bottom: 12px; }
 .mo-card .daily-act .pill-btn:last-child { flex: none; padding: 10px 14px; }
 .daily-act .pill-btn svg { width: 18px; height: 18px; }
+
+/* Arabische Oberfläche: von rechts nach links. Lautschrift bleibt links, Pfeile zeigen in Leserichtung */
+[dir=rtl] .v-tr, [dir=rtl] .say-la, [dir=rtl] .v-tl[dir=ltr], [dir=rtl] .say-tl[dir=ltr], [dir=rtl] .v-fn[dir=ltr] { direction: ltr; text-align: left; }
+[dir=rtl] .chev svg, [dir=rtl] [data-act=back] svg { transform: scaleX(-1); }

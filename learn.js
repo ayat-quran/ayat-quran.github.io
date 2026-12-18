@@ -9,7 +9,7 @@ const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 
 export function learnLang() {
   if (settings.learnLang && LANGS.some(l => l[0] === settings.learnLang)) return settings.learnLang;
-  return Q.uiLang();
+  return LANGS.some(l => l[0] === Q.uiLang()) ? Q.uiLang() : 'en';
 }
 
 function phrase(id, L) {

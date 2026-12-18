@@ -1,5 +1,9 @@
 // Türkische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "Qibla": "Kıble",
+  "Ramadan {y}": "Ramazan {y}",
+  "Quran": "Kuran",
+  "Juz": "Cüz",
   "{l} von {t} Versen": "{l}/{t} ayet",
   "Dein Fortschritt": "İlerlemen",
   "(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.": "(Encyclopedia of the Translations of the Meanings of the Noble Quran), değiştirilmeden, dipnotlarıyla.",

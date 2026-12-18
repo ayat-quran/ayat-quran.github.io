@@ -2,7 +2,7 @@
 // Die Karte wird hier auf dem Gerät gezeichnet: arabischer Text von Tanzil (CC BY 3.0, unverändert),
 // Lautschrift von Ayat, Gestaltung angelehnt an das App-Icon (Verlauf und Umriss des Bogens), selbst gezeichnet.
 // Keine fremden Bilder, keine Übersetzung auf dem Bild (Lizenz), kein Tracking im Link.
-import { tx } from './i18n.js';
+import { tx, isRtl } from './i18n.js';
 import * as Q from './quran.js';
 
 // Kurze Verse (höchstens 16 Wörter), damit sie gut auf eine Karte passen
@@ -153,7 +153,9 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.font = `30px ${LATIN}`;
   ctx.fillText('ayat-quran.github.io', W / 2, A.bottom + 145);
   ctx.font = `24px ${LATIN}`;
+  ctx.direction = isRtl() ? 'rtl' : 'ltr';
   ctx.fillText(tx('Arabischer Text: tanzil.net'), W / 2, A.bottom + 190);
+  ctx.direction = 'ltr';
   ctx.globalAlpha = 1;
   c.fit = { size, block, room };
   return c;
