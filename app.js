@@ -101,7 +101,7 @@ function renderHome() {
   const ls = last && Q.surah(last.s);
   app.innerHTML = `
     <main class="screen">
-      <h1 class="title">Ayat</h1>
+      <h1 class="title">HikmAya</h1>
       <p class="sub-title">${h(P.hijri())}</p>
       ${ls ? `
         <div class="hero">
@@ -231,7 +231,7 @@ async function renderReader(n, startV) {
       ${n > 1 ? `<button class="pill-btn ghost" data-go="#/s/${n - 1}">← ${h(Q.surah(n - 1).name)}</button>` : ''}
       ${n < 114 ? `<button class="pill-btn ghost" data-go="#/s/${n + 1}">${h(Q.surah(n + 1).name)} →</button>` : ''}
     </div>
-    <p class="hint" style="text-align:center">${tx('Arabischer Text: Tanzil Project (tanzil.net) · Lautschrift: Ayat')}${tl && info ? `<br>${tx('Übersetzung: {a} ({l}) · Quelle: QuranEnc.com, Version {v}', { a: h(info.a), l: h(Q.langName({ c: info.code, l: info.lang }).de), v: h(info.v) })}` : ''}</p>`;
+    <p class="hint" style="text-align:center">${tx('Arabischer Text: Tanzil Project (tanzil.net) · Lautschrift: HikmAya')}${tl && info ? `<br>${tx('Übersetzung: {a} ({l}) · Quelle: QuranEnc.com, Version {v}', { a: h(info.a), l: h(Q.langName({ c: info.code, l: info.lang }).de), v: h(info.v) })}` : ''}</p>`;
 
   if (startV > 1) {
     const el = document.getElementById('v' + startV);
@@ -284,7 +284,7 @@ async function renderMoment(id) {
       <div id="mo-list"><div class="card"><div class="small muted">${tx('Lädt …')}</div></div></div>
       <div class="section-h">${tx('Andere Momente')}</div>
       <div class="mood-chips">${MO.MOODS.filter(x => x.id !== id).map(x => `<button data-go="#/moment/${x.id}"><span aria-hidden="true">${x.icon}</span>${h(tx(x.label))}</button>`).join('')}</div>
-      <p class="hint" style="text-align:center">${tx('Auswahl der Verse: Ayat · Arabischer Text: Tanzil Project')}${info ? ` · ${tx('Übersetzung: {a}, Quelle: QuranEnc.com', { a: h(info.a) })}` : ''}</p>
+      <p class="hint" style="text-align:center">${tx('Auswahl der Verse: HikmAya · Arabischer Text: Tanzil Project')}${info ? ` · ${tx('Übersetzung: {a}, Quelle: QuranEnc.com', { a: h(info.a) })}` : ''}</p>
     </main>`;
   const list = document.getElementById('mo-list');
   try {
@@ -393,8 +393,8 @@ async function shareVerse(s, v) {
 
 async function shareApp() {
   const url = 'https://ayat-quran.github.io/';
-  const text = tx('Ayat – Quran lesen und hören mit Lautschrift und Übersetzung, Gebetszeiten, Qibla und Beten lernen. Kostenlos:');
-  if (navigator.share) { try { await navigator.share({ title: 'Ayat', text, url }); } catch { /* abgebrochen */ } return; }
+  const text = tx('HikmAya – Quran lesen und hören mit Lautschrift und Übersetzung, Gebetszeiten, Qibla und Beten lernen. Kostenlos:');
+  if (navigator.share) { try { await navigator.share({ title: 'HikmAya', text, url }); } catch { /* abgebrochen */ } return; }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast(tx('Link kopiert')); } catch { toast(tx('Teilen nicht möglich')); }
 }
 // ---------- Hören ----------
@@ -655,10 +655,10 @@ function renderMore() {
         <div class="hadith-la">Man dalla ʿalā khayrin fa-lahū mithlu ajri fāʿilih.</div>
         <div class="hadith-tl">${tx('„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“')}</div>
         <div class="hadith-src">Sahih Muslim 1893</div>
-        <button class="pill-btn" data-act="share-app">${I.share} ${tx('Ayat teilen')}</button>
+        <button class="pill-btn" data-act="share-app">${I.share} ${tx('HikmAya teilen')}</button>
       </div>
       <div class="section-h">${tx('Rückblick')}</div>
-      <div class="list"><button class="set" data-act="recap-year"><span style="font-size:20px;width:22px;text-align:center" aria-hidden="true">🎁</span><div class="grow">${tx('Mein {y} mit Ayat', { y: RM.now().getFullYear() })}<div class="small muted">${tx('Deine Zahlen als Bild zum Teilen')}</div></div></button></div>
+      <div class="list"><button class="set" data-act="recap-year"><span style="font-size:20px;width:22px;text-align:center" aria-hidden="true">🎁</span><div class="grow">${tx('Mein {y} mit HikmAya', { y: RM.now().getFullYear() })}<div class="small muted">${tx('Deine Zahlen als Bild zum Teilen')}</div></div></button></div>
       <div class="section-h">${tx('Sprache &amp; Darstellung')}</div>
       <div class="list"><button class="set" data-act="ui-lang">${I.globe}<div class="grow">Language · Sprache · Dil</div><span class="val">${h(LG.LANGS.find(l => l[0] === LG.lang())[1])}</span></button></div>
       <div style="height:8px"></div>
@@ -678,7 +678,7 @@ function renderMore() {
       <div class="list"><button class="set" data-act="offline">${I.cloud}<div class="grow">${tx('Quran offline speichern')}<div class="small muted" id="off-txt">${tx('Arabisch, Lautschrift und {l} für alle 114 Suren', { l: h(ln) })}</div></div></button></div>
       <div class="section-h">${tx('Über die App')}</div>
       <div class="list"><button class="set" data-act="about">${I.info}<div class="grow">${tx('Quellen &amp; Datenschutz')}</div></button></div>
-      <p class="hint" style="text-align:center">Ayat · Version 1</p>
+      <p class="hint" style="text-align:center">HikmAya · Version 1</p>
     </main>`;
   const r = document.getElementById('ar-size');
   r.addEventListener('input', () => {
@@ -824,7 +824,7 @@ function aboutSheet() {
   openSheet(tx('Quellen & Datenschutz'), `
     <div class="card stack small">
       <div><b>${tx('Arabischer Quran-Text:')}</b> ${tx('Tanzil Quran Text (Uthmani, Version 1.1), © 2007–2021 Tanzil Project, Lizenz: Creative Commons Attribution 3.0. Der Text wird unverändert verwendet. Updates und Original:')} <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>
-      <div><b>${tx('Lautschrift:')}</b> ${tx('wird von Ayat automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.')}</div>
+      <div><b>${tx('Lautschrift:')}</b> ${tx('wird von HikmAya automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.')}</div>
       <div><b>${tx('Übersetzungen:')}</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> ${tx('(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.')}${info ? ' ' + tx('Aktuell: {a}, Version {v}.', { a: h(info.a), v: h(info.v) }) : ''} ${tx('Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.')}</div>
       <div><b>${tx('Rezitation:')}</b> ${tx('Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.')}</div>
       <div><b>${tx('Gebetszeiten:')}</b> ${tx('berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.')}</div>

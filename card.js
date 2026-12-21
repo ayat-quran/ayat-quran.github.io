@@ -1,6 +1,6 @@
 // Tagesvers und Vers-Karten zum Teilen (z. B. WhatsApp- oder Instagram-Status).
 // Die Karte wird hier auf dem Gerät gezeichnet: arabischer Text von Tanzil (CC BY 3.0, unverändert),
-// Lautschrift von Ayat, Gestaltung angelehnt an das App-Icon (Verlauf und Umriss des Bogens), selbst gezeichnet.
+// Lautschrift von HikmAya, Gestaltung angelehnt an das App-Icon (Verlauf und Umriss des Bogens), selbst gezeichnet.
 // Keine fremden Bilder, kein Tracking im Link. Die Übersetzung (QuranEnc) steht unverändert auf dem Bild,
 // mit Übersetzer, Quelle und Version in der Fußzeile, wie es die Nutzungsbedingungen von QuranEnc verlangen.
 import { tx, isRtl } from './i18n.js';
@@ -180,7 +180,7 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.direction = 'ltr';
   ctx.fillStyle = th.ink;
   ctx.font = `700 42px ${LATIN}`;
-  ctx.fillText('Ayat', W / 2, A.bottom + 95);
+  ctx.fillText('HikmAya', W / 2, A.bottom + 95);
   ctx.globalAlpha = 0.75;
   ctx.font = `30px ${LATIN}`;
   ctx.fillText('ayat-quran.github.io', W / 2, A.bottom + 145);

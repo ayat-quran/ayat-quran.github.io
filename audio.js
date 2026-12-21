@@ -105,7 +105,7 @@ function updateSession() {
   navigator.mediaSession.metadata = new MediaMetadata({
     title: state.basmala ? `${su.name} · Basmala` : `${su.name} · Vers ${state.v}`,
     artist: reciterName(),
-    album: 'Ayat – Quran',
+    album: 'HikmAya – Quran',
     artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }]
   });
 }

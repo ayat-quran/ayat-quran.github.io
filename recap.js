@@ -36,7 +36,7 @@ export function build(kind) {
     sum = ST.summary(d => d.getFullYear() === y);
     const sl = surasLearned();
     extra = [[sl, sl === 1 ? tx('Sure gelernt') : tx('Suren gelernt')]];
-    label = tx('MEIN JAHR MIT AYAT');
+    label = tx('MEIN JAHR MIT HIKMAYA');
     title = String(y);
   }
   const all = [
@@ -121,7 +121,7 @@ export async function draw(data, themeId = 'gold') {
 
   ctx.fillStyle = th.ink;
   ctx.font = `700 42px ${LATIN}`;
-  ctx.fillText('Ayat', W / 2, A.bottom + 95);
+  ctx.fillText('HikmAya', W / 2, A.bottom + 95);
   ctx.globalAlpha = 0.75;
   ctx.font = `30px ${LATIN}`;
   ctx.fillText('ayat-quran.github.io', W / 2, A.bottom + 145);
