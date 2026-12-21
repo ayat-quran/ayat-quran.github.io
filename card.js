@@ -3,7 +3,7 @@
 // Lautschrift von HikmAya, Gestaltung angelehnt an das App-Icon (Verlauf und Umriss des Bogens), selbst gezeichnet.
 // Keine fremden Bilder, kein Tracking im Link. Die Übersetzung (QuranEnc) steht unverändert auf dem Bild,
 // mit Übersetzer, Quelle und Version in der Fußzeile, wie es die Nutzungsbedingungen von QuranEnc verlangen.
-import { tx, isRtl } from './i18n.js';
+import { tx, isRtl, shareEdition } from './i18n.js';
 import * as Q from './quran.js';
 
 // Kurze Verse (höchstens 16 Wörter), damit sie gut auf eine Karte passen
@@ -78,8 +78,9 @@ function lines(ctx, text, maxW) {
 export async function draw(s, v, themeId = 'gold') {
   const th = THEMES.find(t => t.id === themeId) || THEMES[0];
   // Übersetzung in der Sprache der App (auf Arabisch reicht der Originaltext)
-  const info = isRtl() ? null : Q.editionInfo(Q.settings.edition);
-  const [ar, tl, trs] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s), info ? Q.chapter(Q.settings.edition, s).catch(() => null) : null]);
+  const ed = isRtl() ? null : shareEdition(Q.editionInfo);
+  const info = ed ? Q.editionInfo(ed) : null;
+  const [ar, tl, trs] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s), info ? Q.chapter(ed, s).catch(() => null) : null]);
   // nur die Fußnoten-Verweise wie [2011] fallen weg (die Fußnoten selbst stehen nicht auf dem Bild); der Text bleibt wortgleich
   const trFull = trs ? trs[v - 1].replace(/\[\d+\]/g, '').replace(/ {2,}/g, ' ').trim() : '';
   let tr = trFull;

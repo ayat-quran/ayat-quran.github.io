@@ -39,6 +39,13 @@ export function syncEdition() {
   if (!settings.editionPicked) settings.edition = EDITION[lang()];
 }
 
+// Übersetzung fürs Teilen (Versbild): immer in der Sprache der App.
+// Die selbst gewählte Übersetzung nur, wenn sie in derselben Sprache ist (z. B. eine andere deutsche).
+export function shareEdition(info) {
+  const own = info(settings.edition);
+  return own && own.code === lang() ? settings.edition : EDITION[lang()];
+}
+
 export const isRtl = () => lang() === 'ar';
 const applyDir = () => {
   document.documentElement.lang = lang();
