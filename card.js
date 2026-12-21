@@ -1,7 +1,8 @@
 // Tagesvers und Vers-Karten zum Teilen (z. B. WhatsApp- oder Instagram-Status).
 // Die Karte wird hier auf dem Gerät gezeichnet: arabischer Text von Tanzil (CC BY 3.0, unverändert),
 // Lautschrift von Ayat, Gestaltung angelehnt an das App-Icon (Verlauf und Umriss des Bogens), selbst gezeichnet.
-// Keine fremden Bilder, keine Übersetzung auf dem Bild (Lizenz), kein Tracking im Link.
+// Keine fremden Bilder, kein Tracking im Link. Die Übersetzung (QuranEnc) steht unverändert auf dem Bild,
+// mit Übersetzer, Quelle und Version in der Fußzeile, wie es die Nutzungsbedingungen von QuranEnc verlangen.
 import { tx, isRtl } from './i18n.js';
 import * as Q from './quran.js';
 
@@ -76,7 +77,13 @@ function lines(ctx, text, maxW) {
 // Zeichnet die Karte und gibt das Canvas zurück
 export async function draw(s, v, themeId = 'gold') {
   const th = THEMES.find(t => t.id === themeId) || THEMES[0];
-  const [ar, tl] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s)]);
+  // Übersetzung in der Sprache der App (auf Arabisch reicht der Originaltext)
+  const info = isRtl() ? null : Q.editionInfo(Q.settings.edition);
+  const [ar, tl, trs] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s), info ? Q.chapter(Q.settings.edition, s).catch(() => null) : null]);
+  // nur die Fußnoten-Verweise wie [2011] fallen weg (die Fußnoten selbst stehen nicht auf dem Bild); der Text bleibt wortgleich
+  const trFull = trs ? trs[v - 1].replace(/\[\d+\]/g, '').replace(/ {2,}/g, ' ').trim() : '';
+  let tr = trFull;
+  const trRtl = info?.d === 'rtl';
   const su = Q.surah(s);
   await Promise.all([document.fonts.load('80px "Amiri Quran"', ar[v - 1]), document.fonts.load('80px "Amiri Quran"', su.ar)]).catch(() => {});
   const c = document.createElement('canvas');
@@ -91,27 +98,42 @@ export async function draw(s, v, themeId = 'gold') {
   frame(ctx, th);
   const C = palette(th);
 
-  // Arabischer Vers: so groß wie möglich, höchstens 6 Zeilen, innerhalb des Bogens
+  // Platz im Bogen: vom Beginn der Rundung bis kurz vor die Unterkante
   const maxW = A.r - A.l - 130;
+  const top = A.side - 120, room = A.bottom - 100 - top;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.direction = 'ltr';
-  ctx.font = `italic 42px ${LATIN}`;
-  let laLines = lines(ctx, tl[v - 1], maxW - 20);
-  const laLH = 60;
-  // Platz im Bogen: vom Beginn der Rundung bis kurz vor die Unterkante
-  const top = A.side - 120, room = A.bottom - 100 - top;
-  let size = 88, arLines, arLH, block;
-  for (;;) {
+
+  // Lautschrift nur auf Nicht-Arabisch und nur, solange genug Platz bleibt
+  let useLa = !isRtl();
+  let trSize = 40;
+  let size = 88, arLines, arLH, laLines = [], laLH = 58, trLines = [], trLH, block;
+  const layout = () => {
+    ctx.direction = 'ltr';
+    ctx.font = `italic 38px ${LATIN}`;
+    laLines = useLa ? lines(ctx, tl[v - 1], maxW - 20) : [];
+    ctx.direction = trRtl ? 'rtl' : 'ltr';
+    ctx.font = `500 ${trSize}px ${LATIN}`;
+    trLines = tr ? lines(ctx, tr, maxW - 10) : [];
+    trLH = Math.round(trSize * 1.4);
     ctx.direction = 'rtl';
     ctx.font = `${size}px "Amiri Quran"`;
     arLines = lines(ctx, `${ar[v - 1]}\u00a0﴿${Q.arNum(v)}﴾`, maxW);
     arLH = size * 1.95;
-    block = arLines.length * arLH + (laLines.length ? 70 + laLines.length * laLH : 0) + 60 + 110;
+    const gap = 70;
+    block = arLines.length * arLH + (trLines.length ? gap + trLines.length * trLH : 0) + (laLines.length ? (trLines.length ? 30 : gap) + laLines.length * laLH : 0) + 60 + 110;
+  };
+  for (;;) {
+    layout();
     if ((arLines.length <= 6 || size <= 56) && block <= room) break;
-    // sehr lange Verse: erst kleinere Schrift, dann ohne Lautschrift
-    if (size <= 34) { if (!laLines.length) break; laLines = []; size = 60; continue; }
-    size -= 2;
+    // zu lang: erst die Lautschrift weglassen, dann Arabisch und Übersetzung kleiner
+    if (useLa && (tr || size <= 60)) { useLa = false; continue; }
+    if (size > 44) { size -= 2; continue; }
+    if (tr && trSize > 26) { trSize -= 2; continue; }
+    if (size > 30) { size -= 2; continue; }
+    // sehr lange Verse (z. B. 2:282): nur Arabisch, damit nichts abgeschnitten oder gekürzt wird
+    if (tr) { tr = ''; size = 60; continue; }
+    break;
   }
   let y = top + Math.max(0, (room - block) / 2 + 60 * Math.min(1, (room - block) / 400));
 
@@ -120,7 +142,7 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.fillStyle = C.accent;
   for (const l of arLines) { ctx.fillText(l, W / 2, y + arLH / 2); y += arLH; }
 
-  if (laLines.length) {
+  if (trLines.length || laLines.length) {
     y += 35;
     ctx.fillStyle = C.accent;
     ctx.globalAlpha = 0.6;
@@ -129,13 +151,23 @@ export async function draw(s, v, themeId = 'gold') {
     y += 35;
   }
 
-  ctx.direction = 'ltr';
-  ctx.font = `italic 42px ${LATIN}`;
+  // Übersetzung, Wort für Wort wie bei QuranEnc
+  ctx.direction = trRtl ? 'rtl' : 'ltr';
+  ctx.font = `500 ${trSize}px ${LATIN}`;
   ctx.fillStyle = C.text;
+  for (const l of trLines) { ctx.fillText(l, W / 2, y + trLH / 2); y += trLH; }
+
+  if (laLines.length && trLines.length) y += 30;
+  ctx.direction = 'ltr';
+  ctx.font = `italic 38px ${LATIN}`;
+  ctx.fillStyle = C.soft;
+  ctx.globalAlpha = trLines.length ? 0.7 : 1;
   for (const l of laLines) { ctx.fillText(l, W / 2, y + laLH / 2); y += laLH; }
+  ctx.globalAlpha = 1;
 
   // Stelle im Quran
   y += 60;
+  ctx.direction = 'ltr';
   ctx.font = `600 38px ${LATIN}`;
   ctx.fillStyle = C.title;
   ctx.fillText(`${su.name} · ${s}:${v}`, W / 2, y);
@@ -155,9 +187,16 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.font = `24px ${LATIN}`;
   ctx.direction = isRtl() ? 'rtl' : 'ltr';
   ctx.fillText(tx('Arabischer Text: tanzil.net'), W / 2, A.bottom + 190);
+  // Quellenangabe der Übersetzung (Pflicht bei QuranEnc: Übersetzer, Quelle, Version)
+  if (trLines.length) {
+    ctx.font = `22px ${LATIN}`;
+    const credit = tx('Übersetzung: {a} · QuranEnc.com, Version {v}', { a: info.a, v: info.v });
+    const cl = lines(ctx, credit, W - 160);
+    cl.forEach((l, i) => ctx.fillText(l, W / 2, A.bottom + 228 + i * 30));
+  }
   ctx.direction = 'ltr';
   ctx.globalAlpha = 1;
-  c.fit = { size, block, room };
+  c.fit = { size, trSize, la: laLines.length > 0, block, room };
   return c;
 }
 

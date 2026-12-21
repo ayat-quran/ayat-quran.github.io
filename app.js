@@ -342,7 +342,7 @@ async function cardSheet(s, v) {
     <div class="card-prev"><div class="loading">${tx('Bild wird erstellt …')}</div></div>
     <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-theme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="${tx('Farbe {c}', { c: h(tx(t.name)) })}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
     <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-card-share>${tx('Teilen')}</button>
-    <p class="hint">${tx('Das Bild zeigt den arabischen Vers und die Lautschrift. Es passt genau in einen WhatsApp- oder Instagram-Status.')}</p>`, async sheet => {
+    <p class="hint">${LG.isRtl() ? tx('Das Bild zeigt den arabischen Vers. Es passt genau in einen WhatsApp- oder Instagram-Status.') : tx('Das Bild zeigt den arabischen Vers mit Übersetzung in deiner App-Sprache. Es passt genau in einen WhatsApp- oder Instagram-Status.')}</p>`, async sheet => {
     let canvas = null;
     const prev = sheet.querySelector('.card-prev');
     const paint = async () => {

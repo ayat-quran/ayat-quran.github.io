@@ -1,5 +1,8 @@
 // Arabische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "Übersetzung: {a} · QuranEnc.com, Version {v}": "الترجمة: {a} · QuranEnc.com، الإصدار {v}",
+  "Das Bild zeigt den arabischen Vers. Es passt genau in einen WhatsApp- oder Instagram-Status.": "تعرض الصورة الآية بالعربية. مقاسها مناسب تمامًا لحالة واتساب أو إنستغرام.",
+  "Das Bild zeigt den arabischen Vers mit Übersetzung in deiner App-Sprache. Es passt genau in einen WhatsApp- oder Instagram-Status.": "تعرض الصورة الآية بالعربية مع ترجمتها بلغة التطبيق. مقاسها مناسب تمامًا لحالة واتساب أو إنستغرام.",
   "Qibla": "القبلة",
   "Ramadan {y}": "رمضان {y}",
   "Quran": "القرآن",
