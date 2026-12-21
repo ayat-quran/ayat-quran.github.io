@@ -35,6 +35,7 @@ export function renderLearn(app, L, iconPlay, iconBook) {
       ${s.quran ? `<div class="say quran-block" data-surah="${s.quran}"><div class="loading" style="padding:10px 0">…</div></div>
         <div class="step-actions"><button class="pill-btn ghost" data-learn-play="${s.quran}">${iconPlay} ${UI.listen[L]}</button><button class="pill-btn ghost" data-go="#/s/${s.quran}">${iconBook} ${UI.read[L]}</button></div>` : ''}
       ${(s.say || []).map(id => phrase(id, L)).join('')}
+      ${s.say ? `<div class="step-actions"><button class="pill-btn ghost" data-say-play="${i}">${iconPlay} ${UI.listen[L]}</button></div>` : ''}
     </article>`;
   const names = PRAYER_NAMES[L];
   app.innerHTML = `
@@ -135,7 +136,7 @@ async function init3d(app, L) {
   const dots = [...box.querySelectorAll('[data-p3-go]')];
   cv.az = D.DEFAULT_AZ;
   const HOLD = 1700, MOVE = 950, AFTER = 500;
-  let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, run = 0, look = 'right', finished = false;
+  let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, run = 0, look = 'right', finished = false, pre = null;
   const poseOf = i => STEPS[i].pose;
   const fingerOf = i => (STEPS[i].say || []).some(x => x === 'tashahhud' || x === 'salawat');
   const show = (i, t = 1) => {
@@ -164,12 +165,13 @@ async function init3d(app, L) {
     sayBox.innerHTML = `<div class="say-ar" lang="ar">${p.ar}</div>${L === 'ar' ? '' : `<div class="say-la">${h(p.la)}${n > 1 ? ` <span class="tag">${k}/${n}</span>` : ''}</div>`}`;
   };
   // Alles abspielen, was in Schritt i gesagt wird; bricht ab, sobald Pause gedrückt wird
-  async function speak(i) {
+  async function speak(i, pre) {
     const my = run, s = STEPS[i];
     const alive = () => playing && my === run && box.isConnected;
-    let spoke = false;
+    let spoke = !!pre;
+    if (pre) await pre;
     const phrases = async () => {
-      for (const id of s.say || []) {
+      for (const id of (pre ? (s.say || []).slice(1) : s.say || [])) {
         const n = PHRASES[id].n || 1;
         for (let k = 1; k <= n && alive(); k++) {
           sayLine(id, k, n);
@@ -196,10 +198,15 @@ async function init3d(app, L) {
     raf = 0;
     if (!playing || !box.isConnected) return;
     const dt = now - t0;
-    if (dt < MOVE) { show(cur, dt / MOVE); raf = requestAnimationFrame(frame); return; }
+    if (dt < MOVE) {
+      // „Allahu akbar“ sagt man beim Hinuntergehen oder Aufrichten, nicht erst danach
+      if (!pre && soundOn() && (STEPS[cur].say || [])[0] === 'takbir') { sayLine('takbir', 1, 1); pre = playOne('audio/prayer/takbir.mp3'); }
+      show(cur, dt / MOVE); raf = requestAnimationFrame(frame); return;
+    }
     show(cur, 1);
-    const my = run;
-    speak(cur).then(async spoke => {
+    const my = run, p0 = pre;
+    pre = null;
+    speak(cur, p0).then(async spoke => {
       if (!playing || my !== run) return;
       await wait(spoke ? AFTER : HOLD);
       if (!playing || my !== run) return;
@@ -210,12 +217,13 @@ async function init3d(app, L) {
     });
   };
   const stop = () => {
-    playing = false; run++;
+    playing = false; run++; pre = null;
     audio.pause();
     btn.innerHTML = `▶ ${h(UI.play[L])}`;
     if (raf) cancelAnimationFrame(raf), raf = 0;
   };
   const start = () => {
+    stopStep();
     if (finished) { cur = 0; from = 0; finished = false; }
     playing = true; run++;
     // iPhone erlaubt Ton nur nach einem Tipp: hier mit einem stillen Ton freischalten
@@ -230,6 +238,28 @@ async function init3d(app, L) {
     settings.learnSound = !soundOn(); save(); paintSound();
     if (!soundOn()) audio.pause();
   });
+  let stepRun = 0, stepBtn = null;
+  const stopStep = () => {
+    stepRun++;
+    if (stepBtn) { stepBtn.innerHTML = stepBtn.idle; stepBtn = null; audio.pause(); }
+  };
+  for (const b of app.querySelectorAll('[data-say-play]')) {
+    b.idle = b.innerHTML;
+    b.addEventListener('click', async () => {
+      const again = stepBtn === b;
+      stopStep();
+      if (again) return;
+      if (playing) stop();
+      const my = stepRun, s = STEPS[+b.dataset.sayPlay];
+      stepBtn = b;
+      b.innerHTML = `⏸ ${h(UI.pause[L])}`;
+      for (const id of s.say) {
+        const n = PHRASES[id].n || 1;
+        for (let k = 0; k < n && my === stepRun; k++) await playOne(`audio/prayer/${id}.mp3`);
+      }
+      if (my === stepRun) stopStep();
+    });
+  }
   dots.forEach((d, i) => d.addEventListener('click', () => { stop(); finished = false; from = i; cur = i; sayBox.innerHTML = ''; show(i); }));
   rotatable(cv, () => show(cur));
   // Pausieren, wenn man wegscrollt oder die App verlässt
