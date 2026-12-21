@@ -829,6 +829,7 @@ function aboutSheet() {
       <div><b>${tx('Übersetzungen:')}</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> ${tx('(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.')}${info ? ' ' + tx('Aktuell: {a}, Version {v}.', { a: h(info.a), v: h(info.v) }) : ''} ${tx('Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.')}</div>
       <div><b>${tx('Rezitation:')}</b> ${tx('Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.')}</div>
       <div><b>${tx('Gebetszeiten:')}</b> ${tx('berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.')}</div>
+      <div><b>${tx('3D-Figur:')}</b> ${tx('selbst gebaut, gezeichnet mit three.js (MIT-Lizenz).')}</div>
       <div><b>${tx('Moscheen:')}</b> Overture Maps Foundation (<a href="https://overturemaps.org" target="_blank" rel="noopener">overturemaps.org</a>), ${tx('Lizenz:')} CDLA Permissive 2.0. <b>${tx('Städte:')}</b> GeoNames (<a href="https://www.geonames.org" target="_blank" rel="noopener">geonames.org</a>), ${tx('Lizenz:')} CC BY 4.0. ${tx('Monatlich aktualisiert.')}</div>
       <div><b>${tx('Schrift:')}</b> Amiri Quran (SIL Open Font License).</div>
     </div>

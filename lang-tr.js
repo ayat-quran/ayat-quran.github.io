@@ -1,5 +1,7 @@
 // Türkische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "3D-Figur:": "3B figür:",
+  "selbst gebaut, gezeichnet mit three.js (MIT-Lizenz).": "kendimiz yaptık, three.js (MIT lisansı) ile çizilir.",
   "Weisheit + Vers": "Hikmet + Ayet",
   "Der Name verbindet Hikma (Weisheit) und Aya (Vers): die Weisheit der Verse des Qurans.": "İsim Hikma (hikmet) ve Aya (ayet) kelimelerini birleştirir: Kur'an ayetlerinin hikmeti.",
   "Übersetzung: {a} · QuranEnc.com, Version {v}": "Meal: {a} · QuranEnc.com, sürüm {v}",

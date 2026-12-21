@@ -1,7 +1,7 @@
 // Offline-Speicher: App-Dateien zuerst aus dem Netz (damit Updates sofort kommen), sonst aus dem Cache.
-const VERSION = 'ayat-v25';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'quran.js', 'audio.js', 'prayer.js', 'mosques.js', 'learn.js', 'ramadan.js', 'path.js', 'card.js', 'theme.js', 'stats.js', 'moments.js', 'recap.js', 'i18n.js', 'lang-en.js', 'lang-tr.js', 'lang-ar.js', 'translit.js', 'learn-data.js', 'poses.js', 'manifest.webmanifest',
-  'data/surahs.json', 'data/quran-uthmani.txt', 'data/languages.json', 'fonts/amiri-quran-arabic.woff2', 'vendor/adhan.esm.min.js',
+const VERSION = 'ayat-v26';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'quran.js', 'audio.js', 'prayer.js', 'mosques.js', 'learn.js', 'ramadan.js', 'path.js', 'card.js', 'theme.js', 'stats.js', 'moments.js', 'recap.js', 'i18n.js', 'lang-en.js', 'lang-tr.js', 'lang-ar.js', 'translit.js', 'learn-data.js', 'poses.js', 'learn3d.js', 'manifest.webmanifest',
+  'data/surahs.json', 'data/quran-uthmani.txt', 'data/languages.json', 'fonts/amiri-quran-arabic.woff2', 'vendor/adhan.esm.min.js', 'vendor/three.module.min.js',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

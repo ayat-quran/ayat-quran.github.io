@@ -26,7 +26,7 @@ function phrase(id, L) {
 export function renderLearn(app, L, iconPlay, iconBook) {
   L = L || learnLang();
   const step = (s, i) => `
-    <article class="step">
+    <article class="step" data-pose="${s.pose}"${(s.say || []).some(x => x === 'tashahhud' || x === 'salawat') ? ' data-finger="1"' : ''}>
       <div class="step-head">
         <div class="pose-box">${POSES[s.pose]}</div>
         <div><div class="step-no">${i + 1}</div><h3>${h(s.h[L])}</h3></div>
@@ -55,6 +55,7 @@ export function renderLearn(app, L, iconPlay, iconBook) {
 
       <div class="section-h">${h(UI.prayer[L])}</div>
       <p class="hint" style="margin:-4px 6px 12px">${h(UI.example[L])}</p>
+      <div id="pray-player"></div>
       ${STEPS.map(step).join('')}
 
       <div class="section-h">${h(UI.rakat[L])}</div>
@@ -71,6 +72,104 @@ export function renderLearn(app, L, iconPlay, iconBook) {
       <p class="hint">${h(UI.langNote[L])}</p>
     </main>`;
   fillQuran(app, L);
+  init3d(app, L);
+}
+
+// 3D-Figur: erst wenn three.js und WebGL da sind; sonst bleiben die einfachen Zeichnungen
+async function init3d(app, L) {
+  const D = await import('./learn3d.js').catch(() => null);
+  if (!D || !(await D.supported()) || !app.isConnected) return;
+  const steps = [...app.querySelectorAll('.step')];
+  if (!steps.length) return;
+  const label = (i) => `${i + 1}. ${STEPS[i].h[L]}`;
+
+  // Drehen mit dem Finger: nur waagerecht, damit man die Seite weiter hoch und runter wischen kann
+  const rotatable = (cv, redraw) => {
+    let x0 = null, az0 = 0;
+    cv.addEventListener('pointerdown', e => { x0 = e.clientX; az0 = cv.az; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => {
+      if (x0 === null) return;
+      cv.az = az0 + (e.clientX - x0) * .012 * (L === 'ar' ? -1 : 1);
+      if (!cv.raf) cv.raf = requestAnimationFrame(() => { cv.raf = 0; redraw(); });
+    });
+    const end = () => { x0 = null; };
+    cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
+  };
+
+  // Bild je Schritt, gezeichnet sobald es in den Blick kommt
+  const seen = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    seen.unobserve(en.target);
+    en.target.redraw();
+  }), { rootMargin: '200px' });
+  for (const st of steps) {
+    const stage = document.createElement('div');
+    stage.className = 'stage';
+    stage.innerHTML = `<canvas aria-hidden="true"></canvas><span class="stage-hint">⟲ ${h(UI.turn[L])}</span>`;
+    st.prepend(stage);
+    st.classList.add('has-3d');
+    const cv = stage.firstChild;
+    cv.az = D.DEFAULT_AZ;
+    const opts = { finger: !!st.dataset.finger };
+    cv.redraw = () => D.draw(cv, st.dataset.pose, st.dataset.pose, 1, cv.az, opts);
+    stage.redraw = cv.redraw;
+    rotatable(cv, cv.redraw);
+    seen.observe(stage);
+  }
+
+  // Abspielen: die Figur geht alle Schritte der Rak'a nacheinander durch
+  const box = app.querySelector('#pray-player');
+  box.className = 'card player-3d';
+  box.innerHTML = `
+    <div class="stage big"><canvas aria-hidden="true"></canvas><span class="stage-hint">⟲ ${h(UI.turn[L])}</span></div>
+    <div class="p3-row">
+      <button class="pill-btn" data-p3-play>▶ ${h(UI.play[L])}</button>
+      <div class="p3-label grow" aria-live="polite">${h(label(0))}</div>
+    </div>
+    <div class="p3-dots">${steps.map((_, i) => `<button data-p3-go="${i}" aria-label="${h(label(i))}"></button>`).join('')}</div>`;
+  const cv = box.querySelector('canvas'), btn = box.querySelector('[data-p3-play]'), lab = box.querySelector('.p3-label');
+  const dots = [...box.querySelectorAll('[data-p3-go]')];
+  cv.az = D.DEFAULT_AZ;
+  const HOLD = 1700, MOVE = 950;
+  let cur = 0, from = 0, t0 = 0, playing = false, raf = 0;
+  const poseOf = i => STEPS[i].pose;
+  const fingerOf = i => (STEPS[i].say || []).some(x => x === 'tashahhud' || x === 'salawat');
+  const show = (i, t = 1) => {
+    D.draw(cv, poseOf(from), poseOf(i), t, cv.az, { finger: fingerOf(i) });
+    lab.textContent = label(i);
+    dots.forEach((d, k) => d.classList.toggle('on', k === i));
+  };
+  const frame = now => {
+    raf = 0;
+    if (!playing || !box.isConnected) return;
+    const dt = now - t0;
+    if (dt < MOVE) show(cur, dt / MOVE);
+    else if (dt < MOVE + HOLD) show(cur, 1);
+    else {
+      if (cur === steps.length - 1) { stop(); return; }
+      from = cur; cur++; t0 = now;
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  const stop = () => {
+    playing = false;
+    btn.innerHTML = `▶ ${h(UI.play[L])}`;
+    if (raf) cancelAnimationFrame(raf), raf = 0;
+  };
+  const start = () => {
+    if (cur === steps.length - 1) { cur = 0; from = 0; }
+    playing = true; t0 = performance.now() - MOVE;
+    btn.innerHTML = `⏸ ${h(UI.pause[L])}`;
+    raf = requestAnimationFrame(frame);
+  };
+  btn.addEventListener('click', () => (playing ? stop() : start()));
+  dots.forEach((d, i) => d.addEventListener('click', () => { stop(); from = i; cur = i; show(i); }));
+  rotatable(cv, () => show(cur));
+  // Pausieren, wenn man wegscrollt oder die App verlässt
+  new IntersectionObserver(es => { if (!es[0].isIntersecting && playing) stop(); }).observe(box);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+  show(0);
 }
 
 async function fillQuran(app, L) {

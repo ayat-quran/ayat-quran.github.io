@@ -332,3 +332,16 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 /* Arabische Oberfläche: von rechts nach links. Lautschrift bleibt links, Pfeile zeigen in Leserichtung */
 [dir=rtl] .v-tr, [dir=rtl] .say-la, [dir=rtl] .v-tl[dir=ltr], [dir=rtl] .say-tl[dir=ltr], [dir=rtl] .v-fn[dir=ltr] { direction: ltr; text-align: left; }
 [dir=rtl] .chev svg, [dir=rtl] [data-act=back] svg { transform: scaleX(-1); }
+
+/* 3D-Figur in „Beten lernen“: Bühne immer dunkel, damit die helle Figur in hellem und dunklem Modus gleich gut wirkt */
+.stage { position: relative; border-radius: 18px; overflow: hidden; background: radial-gradient(120% 90% at 50% 20%, #1c2847, #0b1120); margin-bottom: 12px; }
+.stage canvas { display: block; width: 100%; aspect-ratio: 4 / 3; touch-action: pan-y; cursor: grab; }
+.stage-hint { position: absolute; inset-inline-end: 10px; bottom: 8px; font-size: 11.5px; color: rgba(255, 255, 255, .55); pointer-events: none; }
+.step.has-3d .pose-box { display: none; }
+.player-3d { padding: 12px; margin-bottom: 14px; }
+.player-3d .stage { margin-bottom: 10px; }
+.p3-row { display: flex; align-items: center; gap: 12px; }
+.p3-label { font-weight: 650; font-size: 15px; }
+.p3-dots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.p3-dots button { width: 10px; height: 10px; border-radius: 50%; padding: 0; border: 0; background: var(--line); }
+.p3-dots button.on { background: var(--accent); }

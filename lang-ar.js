@@ -1,5 +1,7 @@
 // Arabische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "3D-Figur:": "الشكل ثلاثي الأبعاد:",
+  "selbst gebaut, gezeichnet mit three.js (MIT-Lizenz).": "من تصميمنا، يُرسم باستخدام three.js (رخصة MIT).",
   "Weisheit + Vers": "الحكمة + الآية",
   "Der Name verbindet Hikma (Weisheit) und Aya (Vers): die Weisheit der Verse des Qurans.": "يجمع الاسم بين «حكمة» و«آية»: حكمة آيات القرآن.",
   "Übersetzung: {a} · QuranEnc.com, Version {v}": "الترجمة: {a} · QuranEnc.com، الإصدار {v}",

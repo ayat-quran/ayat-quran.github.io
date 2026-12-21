@@ -55,6 +55,9 @@ export const PHRASES = {
 
 // Oberflächen-Texte
 export const UI = {
+  play: { de: 'Ablauf abspielen', en: 'Play the prayer', tr: 'Namazı oynat', fr: 'Voir la prière', bs: 'Pokreni namaz', sq: 'Luaj namazin', es: 'Ver la oración', id: 'Putar shalat', ar: 'شاهد الصلاة' },
+  pause: { de: 'Pause', en: 'Pause', tr: 'Duraklat', fr: 'Pause', bs: 'Pauza', sq: 'Pauzë', es: 'Pausa', id: 'Jeda', ar: 'إيقاف مؤقت' },
+  turn: { de: 'Zum Drehen wischen', en: 'Swipe to turn', tr: 'Döndürmek için kaydır', fr: 'Glisser pour tourner', bs: 'Prevuci za okretanje', sq: 'Rrëshqit për ta rrotulluar', es: 'Desliza para girar', id: 'Geser untuk memutar', ar: 'اسحب للتدوير' },
   title: { de: 'Beten lernen', en: 'Learn to pray', tr: 'Namaz öğren', fr: 'Apprendre la prière', bs: 'Nauči klanjati', sq: 'Mëso të falesh', es: 'Aprende a rezar', id: 'Belajar shalat' },
   intro: {
     de: 'Für alle, die neu im Islam sind: Schritt für Schritt, was du machst und was du sagst. Lerne in deinem Tempo – am Anfang reichen Al-Fatiha, „Allahu akbar“ und die kurzen Sätze.',
