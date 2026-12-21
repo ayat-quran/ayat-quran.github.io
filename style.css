@@ -58,6 +58,7 @@ a { color: var(--accent-ink); }
 
 .screen { padding: calc(var(--safe-t) + 14px) 16px calc(var(--safe-b) + 150px); max-width: 720px; margin: 0 auto; }
 .title { font-size: 34px; font-weight: 750; letter-spacing: -.02em; margin: 6px 4px 14px; }
+.name-note { color: var(--accent); margin: -12px 4px 12px; font-size: 14px; font-weight: 600; }
 .sub-title { color: var(--muted); margin: -10px 4px 16px; font-size: 15px; }
 .section-h { font-size: 13px; font-weight: 650; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 26px 6px 10px; display: flex; justify-content: space-between; align-items: center; }
 .section-h button { border: 0; background: none; color: var(--accent-ink); font-size: 13px; font-weight: 650; text-transform: none; letter-spacing: 0; padding: 0; }

@@ -1,5 +1,7 @@
 // Türkische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "Weisheit + Vers": "Hikmet + Ayet",
+  "Der Name verbindet Hikma (Weisheit) und Aya (Vers): die Weisheit der Verse des Qurans.": "İsim Hikma (hikmet) ve Aya (ayet) kelimelerini birleştirir: Kur'an ayetlerinin hikmeti.",
   "Übersetzung: {a} · QuranEnc.com, Version {v}": "Meal: {a} · QuranEnc.com, sürüm {v}",
   "Das Bild zeigt den arabischen Vers. Es passt genau in einen WhatsApp- oder Instagram-Status.": "Görselde Arapça ayet yer alır. WhatsApp veya Instagram durumuna tam sığar.",
   "Das Bild zeigt den arabischen Vers mit Übersetzung in deiner App-Sprache. Es passt genau in einen WhatsApp- oder Instagram-Status.": "Görselde Arapça ayet, uygulama dilindeki mealiyle birlikte yer alır. WhatsApp veya Instagram durumuna tam sığar.",

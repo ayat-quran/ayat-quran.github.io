@@ -102,6 +102,7 @@ function renderHome() {
   app.innerHTML = `
     <main class="screen">
       <h1 class="title">HikmAya</h1>
+      <p class="name-note">${LG.isRtl() ? '' : 'Hikma + Aya · '}${tx('Weisheit + Vers')}</p>
       <p class="sub-title">${h(P.hijri())}</p>
       ${ls ? `
         <div class="hero">
@@ -678,7 +679,7 @@ function renderMore() {
       <div class="list"><button class="set" data-act="offline">${I.cloud}<div class="grow">${tx('Quran offline speichern')}<div class="small muted" id="off-txt">${tx('Arabisch, Lautschrift und {l} für alle 114 Suren', { l: h(ln) })}</div></div></button></div>
       <div class="section-h">${tx('Über die App')}</div>
       <div class="list"><button class="set" data-act="about">${I.info}<div class="grow">${tx('Quellen &amp; Datenschutz')}</div></button></div>
-      <p class="hint" style="text-align:center">HikmAya · Version 1</p>
+      <p class="hint" style="text-align:center">HikmAya · Version 1<br>${tx('Der Name verbindet Hikma (Weisheit) und Aya (Vers): die Weisheit der Verse des Qurans.')}</p>
     </main>`;
   const r = document.getElementById('ar-size');
   r.addEventListener('input', () => {

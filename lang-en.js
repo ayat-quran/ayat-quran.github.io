@@ -1,5 +1,7 @@
 // Englische Texte der Oberfläche. Schlüssel = deutscher Text im Code (siehe i18n.js).
 export default {
+  "Weisheit + Vers": "Wisdom + Verse",
+  "Der Name verbindet Hikma (Weisheit) und Aya (Vers): die Weisheit der Verse des Qurans.": "The name joins Hikma (wisdom) and Aya (verse): the wisdom of the verses of the Quran.",
   "Übersetzung: {a} · QuranEnc.com, Version {v}": "Translation: {a} · QuranEnc.com, version {v}",
   "Das Bild zeigt den arabischen Vers. Es passt genau in einen WhatsApp- oder Instagram-Status.": "The image shows the Arabic verse. It fits a WhatsApp or Instagram status exactly.",
   "Das Bild zeigt den arabischen Vers mit Übersetzung in deiner App-Sprache. Es passt genau in einen WhatsApp- oder Instagram-Status.": "The image shows the Arabic verse with a translation in your app language. It fits a WhatsApp or Instagram status exactly.",
