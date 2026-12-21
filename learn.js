@@ -118,7 +118,7 @@ async function init3d(app, L) {
     seen.observe(stage);
   }
 
-  // Abspielen: die Figur geht alle Schritte der Rak'a nacheinander durch
+  // Abspielen: die Figur geht alle Schritte der Rak'a nacheinander durch und spricht dabei mit
   const box = app.querySelector('#pray-player');
   box.className = 'card player-3d';
   box.innerHTML = `
@@ -126,45 +126,111 @@ async function init3d(app, L) {
     <div class="p3-row">
       <button class="pill-btn" data-p3-play>▶ ${h(UI.play[L])}</button>
       <div class="p3-label grow" aria-live="polite">${h(label(0))}</div>
+      <button class="icon-btn" data-p3-sound aria-label="${h(UI.sound[L])}"></button>
     </div>
+    <div class="p3-say"></div>
     <div class="p3-dots">${steps.map((_, i) => `<button data-p3-go="${i}" aria-label="${h(label(i))}"></button>`).join('')}</div>`;
   const cv = box.querySelector('canvas'), btn = box.querySelector('[data-p3-play]'), lab = box.querySelector('.p3-label');
+  const sayBox = box.querySelector('.p3-say'), soundBtn = box.querySelector('[data-p3-sound]');
   const dots = [...box.querySelectorAll('[data-p3-go]')];
   cv.az = D.DEFAULT_AZ;
-  const HOLD = 1700, MOVE = 950;
-  let cur = 0, from = 0, t0 = 0, playing = false, raf = 0;
+  const HOLD = 1700, MOVE = 950, AFTER = 500;
+  let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, run = 0, look = 'right', finished = false;
   const poseOf = i => STEPS[i].pose;
   const fingerOf = i => (STEPS[i].say || []).some(x => x === 'tashahhud' || x === 'salawat');
   const show = (i, t = 1) => {
-    D.draw(cv, poseOf(from), poseOf(i), t, cv.az, { finger: fingerOf(i) });
+    D.draw(cv, poseOf(from), poseOf(i), t, cv.az, { finger: fingerOf(i), look });
     lab.textContent = label(i);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
   };
+
+  // Ton: Gebetssätze als kleine Aufnahmen in der App, Quran-Teile vom eingestellten Rezitator
+  const audio = new Audio();
+  audio.preload = 'auto';
+  const soundOn = () => settings.learnSound !== false;
+  const paintSound = () => {
+    soundBtn.innerHTML = soundOn()
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
+  };
+  paintSound();
+  const playOne = src => new Promise(res => {
+    audio.onended = audio.onerror = () => res();
+    audio.src = src;
+    audio.play().catch(() => res());
+  });
+  const sayLine = (id, k, n) => {
+    const p = PHRASES[id];
+    sayBox.innerHTML = `<div class="say-ar" lang="ar">${p.ar}</div>${L === 'ar' ? '' : `<div class="say-la">${h(p.la)}${n > 1 ? ` <span class="tag">${k}/${n}</span>` : ''}</div>`}`;
+  };
+  // Alles abspielen, was in Schritt i gesagt wird; bricht ab, sobald Pause gedrückt wird
+  async function speak(i) {
+    const my = run, s = STEPS[i];
+    const alive = () => playing && my === run && box.isConnected;
+    let spoke = false;
+    const phrases = async () => {
+      for (const id of s.say || []) {
+        const n = PHRASES[id].n || 1;
+        for (let k = 1; k <= n && alive(); k++) {
+          sayLine(id, k, n);
+          // Salam: erst nach rechts, dann nach links; der Pfeil an der Figur zeigt die Richtung
+          if (id === 'salam') { look = k === 1 ? 'right' : 'left'; show(i); }
+          if (soundOn()) { spoke = true; await playOne(`audio/prayer/${id}.mp3`); } else await wait(1400);
+        }
+      }
+    };
+    // Quran-Teil zuerst (nach Al-Fatiha kommt „Amin“); die Basmala wurde im Schritt davor schon gesprochen
+    if (s.quran && alive()) {
+      const count = Q.surah(s.quran).verses;
+      for (let v = s.quran === 1 ? 2 : 1; v <= count && alive(); v++) {
+        sayBox.innerHTML = `<div class="small muted">${h(STEPS[i].h[L])} · ${v}/${count}</div>`;
+        if (soundOn()) { spoke = true; await playOne(Q.audioUrl(settings.reciter, s.quran, v)); } else await wait(1400);
+      }
+    }
+    await phrases();
+    return spoke;
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+
   const frame = now => {
     raf = 0;
     if (!playing || !box.isConnected) return;
     const dt = now - t0;
-    if (dt < MOVE) show(cur, dt / MOVE);
-    else if (dt < MOVE + HOLD) show(cur, 1);
-    else {
-      if (cur === steps.length - 1) { stop(); return; }
-      from = cur; cur++; t0 = now;
-    }
-    raf = requestAnimationFrame(frame);
+    if (dt < MOVE) { show(cur, dt / MOVE); raf = requestAnimationFrame(frame); return; }
+    show(cur, 1);
+    const my = run;
+    speak(cur).then(async spoke => {
+      if (!playing || my !== run) return;
+      await wait(spoke ? AFTER : HOLD);
+      if (!playing || my !== run) return;
+      if (cur === steps.length - 1) { finished = true; stop(); return; }
+      from = cur; cur++; t0 = performance.now(); look = 'right';
+      sayBox.innerHTML = '';
+      raf = requestAnimationFrame(frame);
+    });
   };
   const stop = () => {
-    playing = false;
+    playing = false; run++;
+    audio.pause();
     btn.innerHTML = `▶ ${h(UI.play[L])}`;
     if (raf) cancelAnimationFrame(raf), raf = 0;
   };
   const start = () => {
-    if (cur === steps.length - 1) { cur = 0; from = 0; }
-    playing = true; t0 = performance.now() - MOVE;
+    if (finished) { cur = 0; from = 0; finished = false; }
+    playing = true; run++;
+    // iPhone erlaubt Ton nur nach einem Tipp: hier mit einem stillen Ton freischalten
+    audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+    audio.play().catch(() => {});
+    t0 = performance.now() - MOVE;
     btn.innerHTML = `⏸ ${h(UI.pause[L])}`;
     raf = requestAnimationFrame(frame);
   };
   btn.addEventListener('click', () => (playing ? stop() : start()));
-  dots.forEach((d, i) => d.addEventListener('click', () => { stop(); from = i; cur = i; show(i); }));
+  soundBtn.addEventListener('click', () => {
+    settings.learnSound = !soundOn(); save(); paintSound();
+    if (!soundOn()) audio.pause();
+  });
+  dots.forEach((d, i) => d.addEventListener('click', () => { stop(); finished = false; from = i; cur = i; sayBox.innerHTML = ''; show(i); }));
   rotatable(cv, () => show(cur));
   // Pausieren, wenn man wegscrollt oder die App verlässt
   new IntersectionObserver(es => { if (!es[0].isIntersecting && playing) stop(); }).observe(box);

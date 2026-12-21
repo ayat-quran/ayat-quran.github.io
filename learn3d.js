@@ -136,6 +136,7 @@ function setPose(from, to = from, t = 1, opts = {}) {
   finger.rotation.set(0, 0, -Math.PI / 2 + .25);
   arrow.visible = w('salam') > .9;
   arrow.position.copy(pos.head);
+  arrow.rotation.y = opts.look === 'left' ? Math.PI : 0;
   // Für die Kamera: Mitte und Höhe der Figur
   const c = new THREE.Vector3();
   let top = 0;
