@@ -6,6 +6,7 @@ import * as LR from './learn.js';
 import * as RM from './ramadan.js';
 import * as PT from './path.js';
 import * as CD from './card.js';
+import * as PL from './playlists.js';
 import * as TH from './theme.js';
 import * as ST from './stats.js';
 import * as MO from './moments.js';
@@ -65,18 +66,21 @@ function parseHash() {
   if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
   if (p[0] === 'path') return { tab: 'prayer', path: true };
   if (p[0] === 'moment' && MO.mood(p[1])) return { tab: 'read', moment: p[1] };
+  if (p[0] === 'playlist' && p[1]) return { tab: 'listen', playlist: p[1] };
   return { tab: ['read', 'listen', 'prayer', 'mosques', 'more'].includes(p[0]) ? p[0] : 'read' };
 }
 const go = hash => { location.hash = hash; };
 window.addEventListener('hashchange', () => render());
 
 let cleanup = [];
+let plClick = null;
 // keepSheet: ein offenes Panel bleibt stehen (z. B. beim Anpassen der Gebetszeiten)
 function render(keepSheet = false) {
   if (!keepSheet && document.querySelector('.sheet')) closeSheet();
   cleanup.forEach(fn => fn());
   cleanup = [];
   route = parseHash();
+  plClick = null;
   renderTabs();
   if (route.s) return renderReader(route.s, route.v);
   window.scrollTo(0, 0);
@@ -84,6 +88,7 @@ function render(keepSheet = false) {
   if (route.ramadan) return cleanup.push(RM.render(app, I));
   if (route.path) return PT.render(app);
   if (route.moment) return renderMoment(route.moment);
+  if (route.playlist) { plClick = PL.renderEditor(app, route.playlist, I, openSheet, closeSheet); return; }
   ({ read: renderHome, listen: renderListen, prayer: renderPrayer, mosques: renderMosques, more: renderMore })[route.tab]();
 }
 
@@ -415,6 +420,7 @@ function renderListen() {
           ${cur ? `<button class="pill-btn ghost" style="color:var(--hi)" data-go="#/s/${st.s}/${st.v || 1}">${I.book} ${tx('Mitlesen')}</button>` : ''}
         </div>
       </div>
+      ${PL.section(I)}
       <div class="section-h">${tx('Wiederholen')}</div>
       <div class="seg" id="rep">
         <button data-rep="off" class="${st.repeat === 'off' ? 'on' : ''}">${tx('Aus')}</button>
@@ -439,7 +445,7 @@ function renderPlayer() {
   const s = Q.surah(st.s);
   playerEl.innerHTML = `
     <div class="mini">
-      <div class="grow" data-go="#/s/${st.s}/${st.v || 1}"><b>${h(s.name)} · ${st.basmala ? 'Basmala' : tx('Vers {v}', { v: st.v })}</b><span>${st.error ? h(tx(st.error)) : st.loading ? tx('Lädt …') : h((Q.RECITERS.find(r => r[0] === settings.reciter) || Q.RECITERS[0])[1])}</span></div>
+      <div class="grow" data-go="#/s/${st.s}/${st.v || 1}"><b>${h(s.name)} · ${st.basmala ? 'Basmala' : tx('Vers {v}', { v: st.v })}</b><span>${st.error ? h(tx(st.error)) : st.loading ? tx('Lädt …') : h(A.reciterName())}${st.pl ? ` · ${h(st.pl.name)}` : ''}</span></div>
       <button data-pl="prev" aria-label="${tx('Zurück')}">${I.prevI}</button>
       <button class="main" data-pl="toggle" aria-label="${st.playing ? tx('Pause') : tx('Abspielen')}">${st.playing ? I.pause : I.play}</button>
       <button data-pl="next" aria-label="${tx('Weiter')}">${I.nextI}</button>
@@ -452,7 +458,8 @@ setInterval(() => { const p = document.getElementById('prog'); if (p) p.style.wi
 let lastActive = null;
 A.onChange(st => {
   renderPlayer();
-  if (route.tab === 'listen' && !route.s) renderListen();
+  if (route.playlist) { if (!document.querySelector('.sheet')) { const y = scrollY; plClick = PL.renderEditor(app, route.playlist, I, openSheet, closeSheet); scrollTo(0, y); } }
+  else if (route.tab === 'listen' && !route.s) { const y = scrollY; renderListen(); scrollTo(0, y); }
   const btn = document.getElementById('play-surah');
   if (btn && route.s) { const on = st.s === route.s && st.playing; btn.classList.toggle('on', on); btn.innerHTML = on ? I.pause : I.play; }
   if (route.s && route.s === st.s && !st.basmala) {
@@ -999,6 +1006,9 @@ document.addEventListener('click', async e => {
   if (d.share) return shareChoice(route.s, +d.share);
   if (d.card) { const [cs, cv] = d.card.split('|').map(Number); closeSheet(); return cardSheet(cs, cv); }
   if (d.shareText) { const [cs, cv] = d.shareText.split('|').map(Number); closeSheet(); return shareVerse(cs, cv); }
+  if (d.plPlay) return PL.playOrToggle(d.plPlay);
+  if (plClick && plClick(d, d.act)) return;
+  if (d.act === 'pl-new') return go('#/playlist/' + PL.create().id);
   if (d.listen) { const n = +d.listen; return A.state.s === n ? A.toggle() : A.play(n, 1); }
   if (d.rep) return A.setRepeat(d.rep);
   if (d.pl) return ({ prev: A.prev, next: A.next, toggle: A.toggle, stop: A.stop })[d.pl]();
