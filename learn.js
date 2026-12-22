@@ -316,7 +316,7 @@ async function init3d(app, L) {
   initWash3d(...ctx, { box: '#wudu-player', S: WUDU, play: UI.wuduPlay, draw: D.drawWudu, az: D.WUDU_AZ, dir: 'wudu',
     // Absicht und Schahada zum Lesen kürzer, Kopf und Ohren länger
     dur: (i, N) => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800) });
-  initWash3d(...ctx, { box: '#ghusl-player', S: GHUSL, play: UI.ghuslPlay, draw: D.drawGhusl, az: D.GHUSL_AZ, dir: 'ghusl', voiced: [],
+  initWash3d(...ctx, { box: '#ghusl-player', S: GHUSL, play: UI.ghuslPlay, draw: D.drawGhusl, az: D.GHUSL_AZ, dir: 'ghusl',
     // Kurz-Wudu und ganzer Körper brauchen länger
     dur: i => (i === 0 ? 3200 : i === 3 ? 6400 : i === 6 ? 5200 : 4000) });
 }
