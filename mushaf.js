@@ -92,6 +92,7 @@ export function render(app, startPage, ui) {
   settings.mushafMarks ||= [];
   let page = Math.min(PAGES, Math.max(1, startPage || settings.mushafPage || 1));
   let first = 0, last = 0, busy = false, alive = true, pages = null, tjMap = null, autoSpeed = 0, autoRaf = 0, saveT = 0;
+  let topVerse = null; // oberster sichtbarer Vers [s, v]
 
   app.innerHTML = `
     <header class="reader-head m-head">
@@ -162,9 +163,14 @@ export function render(app, startPage, ui) {
     tmp.innerHTML = html;
     const el = tmp.firstElementChild;
     if (top) {
-      const before = document.documentElement.scrollHeight;
+      // Ein Element im Bild als Anker merken und nach dem Einfügen genau dorthin zurück.
+      // So stimmt es, egal ob der Browser selbst schon nachkorrigiert (Chrome) oder nicht (iPhone).
+      const y = headH();
+      const anchor = [...box.querySelectorAll('.m-sura, .m-v, .m-page')].find(x => x.getBoundingClientRect().bottom > y) || box.firstElementChild;
+      const before = anchor.getBoundingClientRect().top;
       box.prepend(el);
-      window.scrollBy(0, document.documentElement.scrollHeight - before);
+      const d = anchor.getBoundingClientRect().top - before;
+      if (Math.abs(d) > .5) window.scrollBy(0, d);
       first = p;
     } else { box.append(el); last = p; }
   }
@@ -227,6 +233,7 @@ export function render(app, startPage, ui) {
           const p = +el.dataset.p;
           const vEl = [...el.querySelectorAll('.m-v')].find(x => x.getBoundingClientRect().bottom > y) || el.querySelector('.m-v');
           const [s, v] = (vEl?.dataset.k || '1:1').split(':').map(Number);
+          topVerse = [s, v];
           app.querySelector('#m-juz').textContent = `${tx('Juz')} ${juzOf(s, v)}`;
           app.querySelector('#m-sura').textContent = Q.surah(s).name;
           if (p !== page) { page = p; paintBar(); }
@@ -342,8 +349,11 @@ export function render(app, startPage, ui) {
     if (k === 'page') return pageSheet();
     if (k === 'retry') return jump(page);
     if (k === 'play') {
-      if (A.state.cont && A.state.s) return A.toggle();
-      const [s, v] = firstOfPage();
+      const st = A.state;
+      if (st.cont && st.s && st.playing) return A.toggle();
+      // Pausiert und die Stelle ist noch auf dieser Seite: dort weiter. Sonst ab dem obersten Vers im Bild.
+      if (st.cont && st.s && pageOf(pages, st.s, st.v) === page) return A.toggle();
+      const [s, v] = topVerse || firstOfPage();
       return A.play(s, v, true);
     }
     if (k === 'mark') {
