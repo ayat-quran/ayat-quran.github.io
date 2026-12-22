@@ -102,6 +102,78 @@ function wuduPose(i, p) {
 const WET = [[], ['hands'], ['face'], ['face'], ['face'], ['arms'], ['head'], ['feet'], []];
 const WATER = [false, true, true, true, true, true, false, true, false];
 
+// Ganzkörperwaschung (Ghusl): Figur steht in der Dusche, angezogen wie bei der Waschung.
+// Die Brause hängt vor ihr; für Kopf und Körper tritt sie unter den Strahl, für die Füße wieder heraus.
+const STAND = POSE.stand;
+const UNDER = 16; // so weit nach vorn steht die Figur unter der Brause (200er-Maß)
+// Oberkörper einer Waschungshaltung im Stehen: Kopf, Hals und Arme aus wuduPose, 30 höher, Beine stehen
+const UPPER = ['head', 'neck', 'rsh', 'lsh', 'rel', 'lel', 'rha', 'lha'];
+function standUpper(i, p) {
+  const w = wuduPose(i, p), o = { ...STAND };
+  for (const j of UPPER) o[j] = [w[j][0] - (j === 'head' ? 2 : 0), w[j][1] - 30, w[j][2]];
+  return o;
+}
+const shift = (o, dx) => { for (const j of JOINTS) o[j] = [o[j][0] + dx, o[j][1], o[j][2]]; return o; };
+// Haltung im Ghusl-Schritt i bei Fortschritt p; die Reihenfolge folgt GHUSL in learn-data.js
+function ghuslPose(i, p) {
+  const osc = n => Math.sin(p * Math.PI * 2 * n);
+  switch (i) {
+    case 1: { // Hände 3× unter dem Strahl waschen
+      const o = { ...STAND }, s = osc(4) * .05;
+      o.rha = [118, 98, .07 + s]; o.lha = [118, 100, -.07 + s];
+      o.rel = [108, 90, .38]; o.lel = [108, 90, -.38];
+      return o;
+    }
+    case 3: { // Waschung wie zum Gebet, kurz: Gesicht, Arme, Kopf und Ohren
+      const seg = [[4, 0, .3], [5, .3, .72], [6, .72, 1]].find(([, a, b]) => p <= b);
+      return shift(standUpper(seg[0], (p - seg[1]) / (seg[2] - seg[1])), 4);
+    }
+    case 4: { // Wasser 3× über den Kopf, mit den Fingern die Haarwurzeln durchreiben
+      const o = shift({ ...STAND }, UNDER), s = osc(6) * 3;
+      o.rha = [100 + UNDER + s, 30, .2]; o.lha = [100 + UNDER - s, 30, -.2];
+      o.rel = [108 + UNDER, 50, .6]; o.lel = [108 + UNDER, 50, -.6];
+      return o;
+    }
+    case 5: { // erst die rechte Körperseite, dann die linke: die andere Hand reibt von der Schulter zur Hüfte
+      const o = shift({ ...STAND }, UNDER), right = p < .5, y = 72 + 30 * wave((p % .5) * 2, 2);
+      const z = right ? 1 : -1;
+      o[right ? 'lha' : 'rha'] = [111 + UNDER, y, .3 * z];
+      o[right ? 'lel' : 'rel'] = [110 + UNDER, 92, -.12 * z];
+      o[right ? 'rel' : 'lel'] = [102 + UNDER, 88, .55 * z];
+      o[right ? 'rha' : 'lha'] = [104 + UNDER, 106, .5 * z];
+      return o;
+    }
+    case 6: { // ganzer Körper: Brust, Bauch mit Nabel, Achseln, dann die Beine
+      const o = shift({ ...STAND }, UNDER);
+      if (p < .65) {
+        const q = p / .65, y = 76 + 26 * wave(q, 2), s = osc(5) * .06;
+        o.rha = [112 + UNDER, y, .12 + s]; o.lha = [112 + UNDER, y + 4, -.12 - s];
+        o.rel = [108 + UNDER, 96, .48]; o.lel = [108 + UNDER, 96, -.48];
+      } else { // nach vorn beugen und die Beine abreiben
+        const q = (p - .65) / .35, y = 118 + 22 * wave(q, 2);
+        o.neck = [114 + UNDER, 72, 0]; o.head = [134 + UNDER, 62, 0];
+        o.rsh = [113 + UNDER, 75, .38]; o.lsh = [113 + UNDER, 75, -.38];
+        o.rha = [114 + UNDER, y, .26]; o.lha = [114 + UNDER, y, -.26];
+        o.rel = [118 + UNDER, 98, .4]; o.lel = [118 + UNDER, 98, -.4];
+      }
+      return o;
+    }
+    case 7: { // zum Schluss einen Schritt zur Seite und die Füße waschen, erst rechts, dann links
+      const o = shift({ ...STAND }, -14), right = p < .5, z = right ? .17 : -.17, s = osc(6) * .04;
+      o.neck = [108, 98, 0]; o.head = [128, 92, 0]; o.pel = [78, 108, 0];
+      o.rsh = [106, 100, .38]; o.lsh = [106, 100, -.38];
+      o.rha = [100, 168, z + .08 + s]; o.lha = [98, 166, z - .08 - s];
+      o.rel = [112, 136, right ? .3 : .04]; o.lel = [112, 136, right ? -.04 : -.3];
+      return o;
+    }
+    default: // Absicht, Intimbereich (nur als Text): ruhig stehen
+      return { ...STAND };
+  }
+}
+// Nasse Stellen je Schritt; 'side' = erst rechts, dann rechts und links
+const G_WET = [[], ['hands'], [], ['hands', 'face', 'arms', 'head'], ['head'], ['side'], ['body'], ['feet']];
+const G_WATER = [false, true, false, true, true, true, true, true];
+
 const BONES = [['neck', 'pel', .37], ...['r', 'l'].flatMap(s => [
   [s + 'sh', s + 'el', .12], [s + 'el', s + 'ha', .11], [s + 'hi', s + 'kn', .2], [s + 'kn', s + 'an', .18], [s + 'an', s + 'to', .15]])];
 // Frau: weites Kleid – die Beine werden zu breiten, weichen Formen
@@ -113,7 +185,7 @@ const toV = (p, out) => out.set((p[0] - 100) / 40, (185 - p[1]) / 40, p[2]);
 const SEVEN = [[150, 0], [128, .3], [128, -.3], [76, .17], [76, -.17], [44, .17], [44, -.17]];
 
 let R = null, scene, camera, figure, joints = {}, bones = [], hands = [], rings, finger, arrow, mats;
-let prayerSet, wuduSet, water, cap, hijab, cape, skirt, deco, look = null;
+let prayerSet, wuduSet, ghuslSet, rain, water, cap, hijab, cape, skirt, deco, look = null;
 
 export async function supported() {
   try {
@@ -183,6 +255,54 @@ function build() {
   water = new THREE.Mesh(new THREE.CylinderGeometry(.03, .045, 1.76, 10, 1, true), mats.water);
   water.position.set(1.25, .9, .05); wuduSet.add(water);
   scene.add(wuduSet);
+
+  // Ghusl: geflieste Duschecke mit Brause von oben. Die Wände zeigen nur ihre Innenseite,
+  // so verdecken sie die Figur nicht, wenn man um sie herum dreht.
+  ghuslSet = new THREE.Group();
+  const tile = (base, line, n) => {
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+    g.strokeStyle = line; g.lineWidth = 3;
+    for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * 64, 0); g.lineTo(k * 64, 256); g.moveTo(0, k * 64); g.lineTo(256, k * 64); g.stroke(); }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(n[0], n[1]);
+    if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: .35 });
+  };
+  const tray = new THREE.Mesh(new THREE.BoxGeometry(3.1, .08, 2.5), tile('#c9d3dd', '#a9b5c2', [3, 2.4]));
+  tray.position.set(.15, -.04, 0); tray.receiveShadow = true; ghuslSet.add(tray);
+  const wallA = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 5.2), tile('#e8eef2', '#c4cfd8', [3, 5]));
+  wallA.position.set(.15, 2.6, -1.25); wallA.receiveShadow = true; ghuslSet.add(wallA);
+  const wallB = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 5.2), tile('#e8eef2', '#c4cfd8', [2.4, 5]));
+  wallB.rotation.y = Math.PI / 2; wallB.position.set(-1.4, 2.6, 0); wallB.receiveShadow = true; ghuslSet.add(wallB);
+  const SHX = .45, SHY = 4.5; // Brause über dem Kopf, wenn die Figur darunter steht
+  const riser = new THREE.Mesh(new THREE.CylinderGeometry(.04, .04, 2.3, 12), steel);
+  riser.position.set(SHX, 3.5, -1.18); ghuslSet.add(riser);
+  const valve = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .08, 20), steel);
+  valve.rotation.x = Math.PI / 2; valve.position.set(SHX, 2.35, -1.2); ghuslSet.add(valve);
+  const arm = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, 1.2, 12), steel);
+  arm.rotation.x = Math.PI / 2; arm.position.set(SHX, 4.62, -.6); ghuslSet.add(arm);
+  const rose = new THREE.Mesh(new THREE.CylinderGeometry(.22, .14, .1, 28), steel);
+  rose.position.set(SHX, SHY + .06, 0); rose.castShadow = true; ghuslSet.add(rose);
+  const gDrain = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .02, 24), M(0x6b7787));
+  gDrain.position.set(1.0, .01, .6); ghuslSet.add(gDrain);
+  // Wasser aus der Brause: dünne Strahlen, die nach unten etwas auseinandergehen
+  const rainMat = new THREE.MeshStandardMaterial({ color: 0x8fd0ff, roughness: .1, transparent: true, opacity: .55, emissive: 0x1d6fb8, emissiveIntensity: .4 });
+  rain = new THREE.Group();
+  const rcyl = new THREE.CylinderGeometry(.014, .02, 1, 6, 1, true);
+  for (let k = 0; k < 14; k++) {
+    const a = k * 2.4, r0 = .05 + (k % 3) * .05, r1 = .2 + (k % 4) * .1;
+    const A = new THREE.Vector3(SHX + Math.cos(a) * r0, SHY, Math.sin(a) * r0);
+    const B = new THREE.Vector3(SHX + Math.cos(a) * r1, 0, Math.sin(a) * r1);
+    const s = new THREE.Mesh(rcyl, rainMat), d = B.clone().sub(A);
+    s.position.copy(A).addScaledVector(d, .5); s.scale.set(1, d.length(), 1);
+    s.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    rain.add(s);
+  }
+  ghuslSet.add(rain);
+  ghuslSet.visible = false;
+  scene.add(ghuslSet);
 
   figure = new THREE.Group();
   const sph = new THREE.SphereGeometry(1, 24, 16), cyl = new THREE.CylinderGeometry(1, 1, 1, 20);
@@ -264,7 +384,7 @@ function setLook(g) {
   }
   joints.head.userData.base = f ? mats.body : mats.skin;
   joints.head.material = joints.head.userData.base;
-  skirt.material = f ? mats.abaya : mats.thobe;
+  skirt.material = skirt.userData.base = f ? mats.abaya : mats.thobe;
   // Beide Gewänder sind weit geschnitten: Arme und Beine etwas breiter
   for (const b of bones) {
     const k = b.a.slice(1);
@@ -277,17 +397,23 @@ function setLook(g) {
   }
 }
 
-// Nasse Stellen blau färben
+// Nasse Stellen blau färben; right/left = eine Körperseite, body = alles
 function setWet(parts = []) {
-  const has = p => parts.includes(p);
+  const has = p => parts.includes(p) || has2(p);
+  const has2 = p => parts.includes('body') && p !== 'face';
+  const sideOf = j => (j[0] === 'r' ? 'right' : j[0] === 'l' ? 'left' : null);
   const wetJ = j => (has('hands') && /ha$/.test(j)) || ((has('head') || has('face')) && j === 'head') ||
-    (has('arms') && /(el|ha)$/.test(j)) || (has('feet') && /(an|to)$/.test(j));
+    (has('arms') && /(el|ha)$/.test(j)) || (has('feet') && /(an|to)$/.test(j)) ||
+    (sideOf(j) && has(sideOf(j))) || ((has('right') || has('left')) && j === 'neck') || (parts.includes('body') && j === 'pel');
   for (const j of JOINTS) joints[j].material = wetJ(j) ? mats.wet : joints[j].userData.base;
   for (const b of bones) {
-    const wet = (has('arms') && /el$/.test(b.a) && /ha$/.test(b.b)) || (has('feet') && /an$/.test(b.a));
+    const wet = (has('arms') && /el$/.test(b.a) && /ha$/.test(b.b)) || (has('feet') && /an$/.test(b.a)) ||
+      (sideOf(b.a) && has(sideOf(b.a))) || (b.a === 'neck' && (has('right') || has('left')));
     b.m.material = wet ? mats.wet : b.m.userData.base;
   }
+  skirt.material = parts.includes('body') ? mats.wet : skirt.userData.base || skirt.material;
   for (const m of hijab.children) m.material = has('head') ? mats.wetScarf : mats.scarf;
+  cape.material = has('head') && parts.includes('body') ? mats.wetScarf : mats.scarf;
 }
 
 let va, vb, up, basis, tmpF, tmpU, tmpR;
@@ -352,8 +478,8 @@ function render(canvas, c, az, tx) {
   camera.updateProjectionMatrix();
   // Ganze Figur samt Boden im Bild: Abstand nach der Höhe der Figur
   const height = c.y, el = .28;
-  const ty = height * .42;
-  const dist = Math.max(8.2, height * 2.55) * (w / h < 1.2 ? 1.15 : 1);
+  const ty = c.ty ?? height * .42;
+  const dist = (c.dist ?? Math.max(8.2, height * 2.55)) * (w / h < 1.2 ? 1.15 : 1);
   camera.position.set(Math.sin(az) * dist * Math.cos(el) + tx, ty + Math.sin(el) * dist, Math.cos(az) * dist * Math.cos(el));
   camera.lookAt(tx, ty, 0);
   R.render(scene, camera);
@@ -368,7 +494,7 @@ export function draw(canvas, from, to, t, az, opts = {}) {
   if (!canvas.clientWidth) return;
   setLook(opts.gender === 'f' ? 'f' : 'm');
   cap.visible = look === 'm';
-  prayerSet.visible = true; wuduSet.visible = false;
+  prayerSet.visible = true; wuduSet.visible = false; ghuslSet.visible = false;
   setWet();
   const c = place(POSE[from], POSE[to], t, opts);
   const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -392,7 +518,7 @@ export function drawWudu(canvas, from, to, t, p, az, opts = {}) {
   setLook(opts.gender === 'f' ? 'f' : 'm');
   // Die Gebetskappe nimmt man zur Waschung ab, sonst kann man nicht über den Kopf streichen
   cap.visible = false;
-  prayerSet.visible = false; wuduSet.visible = true;
+  prayerSet.visible = false; wuduSet.visible = true; ghuslSet.visible = false;
   const settled = t >= 1;
   setWet(settled ? WET[to] : []);
   water.visible = settled ? WATER[to] : false;
@@ -406,6 +532,28 @@ export function drawWudu(canvas, from, to, t, p, az, opts = {}) {
   render(canvas, c, az, .5);
 }
 
+// Ghusl: wie drawWudu, aber in der Dusche und mit den Ghusl-Schritten
+export function drawGhusl(canvas, from, to, t, p, az, opts = {}) {
+  if (!R) build();
+  if (!canvas.clientWidth) return;
+  setLook(opts.gender === 'f' ? 'f' : 'm');
+  cap.visible = false;
+  prayerSet.visible = false; wuduSet.visible = false; ghuslSet.visible = true;
+  const settled = t >= 1;
+  let wet = settled ? G_WET[to] : [];
+  if (wet[0] === 'side') wet = p < .5 ? ['right'] : ['right', 'left'];
+  setWet(wet);
+  rain.visible = settled ? G_WATER[to] : false;
+  rings.forEach(r => { r.visible = false; });
+  arrow.visible = false; finger.visible = false;
+  const c = place(ghuslPose(from, 1), ghuslPose(to, settled ? p : 0), t);
+  // Brause oben und Boden unten im Bild
+  c.ty = 2.3; c.dist = 12;
+  render(canvas, c, az, .3);
+}
+
+export const GHUSL_AZ = .8;
+export const GHUSL_STEPS = G_WET.length;
 export const DEFAULT_AZ = .7;
 export const WUDU_AZ = .45;
 export const WUDU_STEPS = WET.length;

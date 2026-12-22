@@ -2,7 +2,7 @@
 import * as Q from './quran.js';
 import { tx } from './i18n.js';
 import { POSES } from './poses.js';
-import { LANGS, FROM_EDITION, PHRASES, UI, WUDU, WUDU_NOTE, STEPS, PRAYER_NAMES, RAKAT, LOUD, RAKAT_TEXT, KNOW } from './learn-data.js';
+import { LANGS, FROM_EDITION, PHRASES, UI, WUDU, WUDU_NOTE, GHUSL, GHUSL_NOTE, STEPS, PRAYER_NAMES, RAKAT, LOUD, RAKAT_TEXT, KNOW } from './learn-data.js';
 
 const { settings, save } = Q;
 const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -53,6 +53,13 @@ export function renderLearn(app, L, iconPlay, iconBook) {
       <div class="card wudu">${WUDU.map((w, i) => `
         <div class="w-row"><div class="w-ico">${w.e}</div><div class="grow"><div class="w-t"><b>${i + 1}.</b> ${h(w.t[L])}</div>${(w.say || []).map(id => phrase(id, L)).join('')}</div></div>`).join('')}
         <p class="hint" style="margin:10px 0 0">${h(WUDU_NOTE[L])}</p>
+      </div>
+
+      <div class="section-h">${h(UI.ghusl[L])}</div>
+      <div id="ghusl-player"></div>
+      <div class="card wudu">${GHUSL.map((w, i) => `
+        <div class="w-row"><div class="w-ico">${w.e}</div><div class="grow"><div class="w-t"><b>${i + 1}.</b> ${h(w.t[L])}</div>${(w.say || []).map(id => phrase(id, L)).join('')}</div></div>`).join('')}
+        <p class="hint" style="margin:10px 0 0">${h(GHUSL_NOTE[L])}</p>
       </div>
 
       <div class="section-h">${h(UI.prayer[L])}</div>
@@ -305,31 +312,37 @@ async function init3d(app, L) {
   new IntersectionObserver(es => { if (!es[0].isIntersecting && playing) stop(); }).observe(box);
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
   show(0);
-  initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll);
+  const ctx = [app, L, rotatable, gender, figSeg, redrawAll];
+  initWash3d(...ctx, { box: '#wudu-player', S: WUDU, play: UI.wuduPlay, draw: D.drawWudu, az: D.WUDU_AZ, dir: 'wudu',
+    // Absicht und Schahada zum Lesen kürzer, Kopf und Ohren länger
+    dur: (i, N) => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800) });
+  initWash3d(...ctx, { box: '#ghusl-player', S: GHUSL, play: UI.ghuslPlay, draw: D.drawGhusl, az: D.GHUSL_AZ, dir: 'ghusl', voiced: [],
+    // Kurz-Wudu und ganzer Körper brauchen länger
+    dur: i => (i === 0 ? 3200 : i === 3 ? 6400 : i === 6 ? 5200 : 4000) });
 }
 
-// Waschung in 3D: die Figur sitzt am Wasserhahn und macht jeden Schritt vor; nasse Stellen werden blau
-function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
-  const box = app.querySelector('#wudu-player');
+// Waschung bzw. Ghusl in 3D: die Figur macht jeden Schritt vor; nasse Stellen werden blau
+function initWash3d(app, L, rotatable, gender, figSeg, redrawAll, { box: sel, S, play, draw, az, dir, dur, voiced }) {
+  const box = app.querySelector(sel);
   if (!box) return;
-  const N = WUDU.length;
+  const N = S.length;
   box.className = 'card player-3d';
   box.innerHTML = `
     <div class="stage big"><canvas aria-hidden="true"></canvas>${figSeg()}<span class="stage-hint">⟲ ${h(UI.turn[L])}</span></div>
     <div class="p3-row">
-      <button class="pill-btn" data-w3-play>▶ ${h(UI.wuduPlay[L])}</button>
+      <button class="pill-btn" data-w3-play>▶ ${h(play[L])}</button>
       <div class="p3-label grow" aria-live="polite"></div>
       <button class="icon-btn" data-w3-sound aria-label="${h(UI.sound[L])}"></button>
     </div>
     <div class="p3-say w3-say"></div>
-    <div class="p3-dots">${WUDU.map((w, i) => `<button data-w3-go="${i}" aria-label="${i + 1}. ${h(w.t[L])}"></button>`).join('')}</div>`;
+    <div class="p3-dots">${S.map((w, i) => `<button data-w3-go="${i}" aria-label="${i + 1}. ${h(w.t[L])}"></button>`).join('')}</div>`;
   const cv = box.querySelector('canvas'), btn = box.querySelector('[data-w3-play]'), lab = box.querySelector('.p3-label');
   const sayBox = box.querySelector('.w3-say'), dots = [...box.querySelectorAll('[data-w3-go]')];
   const soundBtn = box.querySelector('[data-w3-sound]');
-  cv.az = D.WUDU_AZ;
+  cv.az = az;
   // Ton: Erklärung je Schritt als Aufnahme in der App (gleicher Schalter wie beim Gebet);
   // für Sprachen ohne Aufnahme liest die Stimme des Geräts vor, falls es eine hat
-  const VOICED = ['ar', 'de', 'en', 'tr', 'fr', 'es', 'id'];
+  const VOICED = voiced || ['ar', 'de', 'en', 'tr', 'fr', 'es', 'id'];
   const audio = new Audio();
   audio.preload = 'auto';
   const soundOn = () => settings.learnSound !== false;
@@ -357,22 +370,22 @@ function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
   const speak = async i => {
     const my = run, alive = () => playing && my === run;
     if (!soundOn()) return;
-    if (VOICED.includes(L)) await playOne(`audio/wudu/${L}/${i}.mp3`);
-    else await deviceSay(WUDU[i].t[L]);
+    if (VOICED.includes(L)) await playOne(`audio/${dir}/${L}/${i}.mp3`);
+    else await deviceSay(S[i].t[L]);
     // kurze Pause zwischen Erklärung und dem arabischen Satz
-    for (const id of WUDU[i].say || []) { await new Promise(r => setTimeout(r, 700)); if (alive()) await playOne(`audio/wudu/${id}.mp3`); }
+    for (const id of S[i].say || []) { await new Promise(r => setTimeout(r, 700)); if (alive()) await playOne(`audio/wudu/${id}.mp3`); }
   };
   let spoken = null, said = false;
-  // Dauer je Schritt: Überblenden, dann die Bewegung (Kopf und Ohren etwas länger); Absicht und Schahada zum Lesen
-  const MOVE = 800, DUR = i => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800);
+  // Dauer je Schritt: Überblenden, dann die Bewegung
+  const MOVE = 800, DUR = i => dur(i, N);
   let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, p = 1;
   const text = i => {
-    const w = WUDU[i];
+    const w = S[i];
     sayBox.innerHTML = `<div class="small">${h(w.t[L])}</div>${(w.say || []).map(id => { const ph = PHRASES[id]; return `<div class="say-ar" lang="ar">${ph.ar}</div>${L === 'ar' ? '' : `<div class="say-la">${h(ph.la)}</div>`}`; }).join('')}`;
   };
   const show = (t = 1) => {
-    D.drawWudu(cv, from, cur, t, p, cv.az, { gender: gender() });
-    lab.textContent = `${WUDU[cur].e} ${cur + 1}/${N}`;
+    draw(cv, from, cur, t, p, cv.az, { gender: gender() });
+    lab.textContent = `${S[cur].e} ${cur + 1}/${N}`;
     dots.forEach((d, k) => d.classList.toggle('on', k === cur));
   };
   const frame = now => {
@@ -396,7 +409,7 @@ function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
   const stop = () => {
     playing = false; run++; spoken = null;
     audio.pause(); window.speechSynthesis?.cancel();
-    btn.innerHTML = `▶ ${h(UI.wuduPlay[L])}`;
+    btn.innerHTML = `▶ ${h(play[L])}`;
     if (raf) cancelAnimationFrame(raf), raf = 0;
   };
   const start = () => {
