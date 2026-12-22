@@ -58,6 +58,7 @@ export const UI = {
   play: { de: 'Ablauf abspielen', en: 'Play the prayer', tr: 'Namazı oynat', fr: 'Voir la prière', bs: 'Pokreni namaz', sq: 'Luaj namazin', es: 'Ver la oración', id: 'Putar shalat', ar: 'شاهد الصلاة' },
   wuduPlay: { de: 'Waschung abspielen', en: 'Play the ablution', tr: 'Abdesti oynat', fr: 'Voir les ablutions', bs: 'Pokreni abdest', sq: 'Luaj abdestin', es: 'Ver la ablución', id: 'Putar wudhu', ar: 'شاهد الوضوء' },
   ghuslPlay: { de: 'Ghusl abspielen', en: 'Play the ghusl', tr: 'Gusülü oynat', fr: 'Voir le ghusl', bs: 'Pokreni gusul', sq: 'Luaj guslin', es: 'Ver el gusl', id: 'Putar mandi wajib', ar: 'شاهد الغسل' },
+  ghuslSub: { de: 'Schritt für Schritt in 3D', en: 'Step by step in 3D', tr: 'Adım adım 3D', fr: 'Étape par étape en 3D', bs: 'Korak po korak u 3D', sq: 'Hap pas hapi në 3D', es: 'Paso a paso en 3D', id: 'Langkah demi langkah dalam 3D', ar: 'خطوة بخطوة ثلاثي الأبعاد' },
   ghusl: { de: 'Ganzkörperwaschung (Ghusl)', en: 'Full-body wash (Ghusl)', tr: 'Gusül abdesti', fr: 'Le grand lavage (Ghusl)', bs: 'Kupanje (Gusul)', sq: 'Larja e plotë (Gusli)', es: 'El baño completo (Gusl)', id: 'Mandi wajib (Ghusl)', ar: 'الغسل' },
   man: { de: 'Mann', en: 'Man', tr: 'Erkek', fr: 'Homme', bs: 'Muškarac', sq: 'Burrë', es: 'Hombre', id: 'Laki-laki', ar: 'رجل' },
   woman: { de: 'Frau', en: 'Woman', tr: 'Kadın', fr: 'Femme', bs: 'Žena', sq: 'Grua', es: 'Mujer', id: 'Perempuan', ar: 'امرأة' },

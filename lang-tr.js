@@ -425,5 +425,7 @@ export default {
   "Schriftgröße": "Yazı boyutu",
   "Seitenaufteilung wie im Medina-Mushaf (Tanzil). Die Zeilen passen sich der Bildschirmbreite an.": "Sayfalar Medine mushafındaki gibi (Tanzil). Satırlar ekran genişliğine uyum sağlar.",
   "Die Seite konnte nicht geladen werden.": "Sayfa yüklenemedi.",
-  "Seite {p} gemerkt": "Sayfa {p} kaydedildi"
+  "Seite {p} gemerkt": "Sayfa {p} kaydedildi",
+  "Ganzkörperwaschung (Ghusl)": "Gusül abdesti",
+  "Schritt für Schritt in 3D · 9 Sprachen": "Adım adım 3D · 9 dil"
 };

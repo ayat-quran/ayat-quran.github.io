@@ -23,8 +23,9 @@ function phrase(id, L) {
     </div>`;
 }
 
-export function renderLearn(app, L, iconPlay, iconBook) {
+export function renderLearn(app, L, iconPlay, iconBook, mode) {
   L = L || learnLang();
+  if (mode === 'ghusl') return renderGhusl(app, L);
   const step = (s, i) => `
     <article class="step" data-pose="${s.pose}"${(s.say || []).some(x => x === 'tashahhud' || x === 'salawat') ? ' data-finger="1"' : ''}>
       <div class="step-head">
@@ -55,12 +56,6 @@ export function renderLearn(app, L, iconPlay, iconBook) {
         <p class="hint" style="margin:10px 0 0">${h(WUDU_NOTE[L])}</p>
       </div>
 
-      <div class="section-h">${h(UI.ghusl[L])}</div>
-      <div id="ghusl-player"></div>
-      <div class="card wudu">${GHUSL.map((w, i) => `
-        <div class="w-row"><div class="w-ico">${w.e}</div><div class="grow"><div class="w-t"><b>${i + 1}.</b> ${h(w.t[L])}</div>${(w.say || []).map(id => phrase(id, L)).join('')}</div></div>`).join('')}
-        <p class="hint" style="margin:10px 0 0">${h(GHUSL_NOTE[L])}</p>
-      </div>
 
       <div class="section-h">${h(UI.prayer[L])}</div>
       <p class="hint" style="margin:-4px 6px 12px">${h(UI.example[L])}</p>
@@ -84,12 +79,31 @@ export function renderLearn(app, L, iconPlay, iconBook) {
   init3d(app, L);
 }
 
+// Eigene Seite für die Ganzkörperwaschung, gleicher Aufbau wie „Beten lernen“
+function renderGhusl(app, L) {
+  app.innerHTML = `
+    <header class="reader-head">
+      <button class="icon-btn" data-act="back" aria-label="${tx('Zurück')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+      <div class="t"><b>${h(UI.ghusl[L])}</b><span>${h(UI.ghuslSub[L])}</span></div>
+      <span style="width:40px"></span>
+    </header>
+    <main class="screen" style="padding-top:12px" dir="${L === 'ar' ? 'rtl' : 'ltr'}">
+      <div class="lang-chips">${LANGS.map(([c, n]) => `<button data-learn-lang="${c}" class="${c === L ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div style="height:14px"></div>
+      <div id="ghusl-player"></div>
+      <div class="card wudu">${GHUSL.map((w, i) => `
+        <div class="w-row"><div class="w-ico">${w.e}</div><div class="grow"><div class="w-t"><b>${i + 1}.</b> ${h(w.t[L])}</div>${(w.say || []).map(id => phrase(id, L)).join('')}</div></div>`).join('')}
+        <p class="hint" style="margin:10px 0 0">${h(GHUSL_NOTE[L])}</p>
+      </div>
+    </main>`;
+  init3d(app, L);
+}
+
 // 3D-Figur: erst wenn three.js und WebGL da sind; sonst bleiben die einfachen Zeichnungen
 async function init3d(app, L) {
   const D = await import('./learn3d.js').catch(() => null);
   if (!D || !(await D.supported()) || !app.isConnected) return;
   const steps = [...app.querySelectorAll('.step')];
-  if (!steps.length) return;
   // Mann oder Frau: eine Wahl für alle Bilder, die App merkt sie sich
   const gender = () => (settings.figure === 'f' ? 'f' : 'm');
   const redrawAll = new Set();
@@ -116,6 +130,16 @@ async function init3d(app, L) {
     cv.addEventListener('pointerup', end);
     cv.addEventListener('pointercancel', end);
   };
+
+  const ctx = [app, L, rotatable, gender, figSeg, redrawAll];
+  initWash3d(...ctx, { box: '#wudu-player', S: WUDU, play: UI.wuduPlay, draw: D.drawWudu, az: D.WUDU_AZ, dir: 'wudu',
+    // Absicht und Schahada zum Lesen kürzer, Kopf und Ohren länger
+    dur: (i, N) => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800) });
+  initWash3d(...ctx, { box: '#ghusl-player', S: GHUSL, play: UI.ghuslPlay, draw: D.drawGhusl, az: D.GHUSL_AZ, dir: 'ghusl',
+    // Kurz-Wudu und ganzer Körper brauchen länger
+    dur: i => (i === 0 ? 3200 : i === 3 ? 6400 : i === 6 ? 5200 : 4000) });
+  // Ghusl-Seite: kein Gebet
+  if (!steps.length) return;
 
   // Bild je Schritt, gezeichnet sobald es in den Blick kommt
   const seen = new IntersectionObserver(es => es.forEach(en => {
@@ -312,13 +336,6 @@ async function init3d(app, L) {
   new IntersectionObserver(es => { if (!es[0].isIntersecting && playing) stop(); }).observe(box);
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
   show(0);
-  const ctx = [app, L, rotatable, gender, figSeg, redrawAll];
-  initWash3d(...ctx, { box: '#wudu-player', S: WUDU, play: UI.wuduPlay, draw: D.drawWudu, az: D.WUDU_AZ, dir: 'wudu',
-    // Absicht und Schahada zum Lesen kürzer, Kopf und Ohren länger
-    dur: (i, N) => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800) });
-  initWash3d(...ctx, { box: '#ghusl-player', S: GHUSL, play: UI.ghuslPlay, draw: D.drawGhusl, az: D.GHUSL_AZ, dir: 'ghusl',
-    // Kurz-Wudu und ganzer Körper brauchen länger
-    dur: i => (i === 0 ? 3200 : i === 3 ? 6400 : i === 6 ? 5200 : 4000) });
 }
 
 // Waschung bzw. Ghusl in 3D: die Figur macht jeden Schritt vor; nasse Stellen werden blau

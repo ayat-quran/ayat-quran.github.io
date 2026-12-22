@@ -66,6 +66,7 @@ function parseHash() {
   if (p[0] === 's' && +p[1] >= 1 && +p[1] <= 114) return { tab: 'read', s: +p[1], v: +p[2] || 0 };
   if (p[0] === 'mushaf') return { tab: 'read', mushaf: true, page: +p[1] || 0 };
   if (p[0] === 'learn') return { tab: 'prayer', learn: true };
+  if (p[0] === 'ghusl') return { tab: 'prayer', learn: true, ghusl: true };
   if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
   if (p[0] === 'path') return { tab: 'prayer', path: true };
   if (p[0] === 'names') return { tab: 'prayer', names: true };
@@ -90,7 +91,7 @@ function render(keepSheet = false) {
   if (route.s) return renderReader(route.s, route.v);
   window.scrollTo(0, 0);
   if (route.mushaf) return cleanup.push(MU.render(app, route.page, { I, openSheet, closeSheet, toast }));
-  if (route.learn) return LR.renderLearn(app, null, I.play, I.book);
+  if (route.learn) return LR.renderLearn(app, null, I.play, I.book, route.ghusl && 'ghusl');
   if (route.ramadan) return cleanup.push(RM.render(app, I));
   if (route.path) return PT.render(app);
   if (route.names) return AD.renderNames(app);
@@ -512,7 +513,7 @@ function renderPrayer() {
           <button class="pill-btn" data-act="locate">${I.loc} ${tx('Standort verwenden')}</button>
           <p class="small err" id="loc-err"></p>
         </div>
-        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
+        <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button><button class="learn-card" data-go="#/ghusl"><div class="lc-pose lc-txt">🚿</div><div class="grow"><b>${tx('Ganzkörperwaschung (Ghusl)')}</b><span>${tx('Schritt für Schritt in 3D · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       </main>`;
     return;
   }
@@ -531,7 +532,7 @@ function renderPrayer() {
         <div class="big num" id="countdown">–</div>
         <div class="meta">${tx('um {t} Uhr', { t: fmtTime(nx.at) })}</div>
       </div>
-      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
+      <button class="learn-card" data-go="#/learn"><div class="lc-pose">${POSES.takbir}</div><div class="grow"><b>${tx('Beten lernen')}</b><span>${tx('Waschung &amp; Gebet Schritt für Schritt · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button><button class="learn-card" data-go="#/ghusl"><div class="lc-pose lc-txt">🚿</div><div class="grow"><b>${tx('Ganzkörperwaschung (Ghusl)')}</b><span>${tx('Schritt für Schritt in 3D · 9 Sprachen')}</span></div><span class="chev">${I.right}</span></button>${extraCards()}
       <div class="section-h">${tx('Heute')} <button data-act="prayer-settings">${h(method)}</button></div>
       <div class="list times">${P.PRAYERS.map(([k, de, ar]) => `
         <div class="t-row ${nx.key === k && !nx.tomorrow ? 'next' : t[k] < now ? 'past' : ''}">
@@ -1014,7 +1015,7 @@ document.addEventListener('click', async e => {
   if (route.path && PT.click(d, b)) return;
   if (route.ramadan && RM.click(d)) { const y = scrollY; render(); return window.scrollTo(0, y); }
   if (d.list) { settings.listMode = d.list; save(); return renderHome(); }
-  if (d.learnLang) { LR.setLearnLang(d.learnLang); const y = scrollY; LR.renderLearn(app, d.learnLang, I.play, I.book); return window.scrollTo(0, y); }
+  if (d.learnLang) { LR.setLearnLang(d.learnLang); const y = scrollY; LR.renderLearn(app, d.learnLang, I.play, I.book, route.ghusl && 'ghusl'); return window.scrollTo(0, y); }
   if (d.learnPlay) { const n = +d.learnPlay; return A.state.s === n ? A.toggle() : A.play(n, 1); }
   if (d.play) return A.play(route.s, +d.play);
   if (d.moPlay) { const [ms, mf, mt] = d.moPlay.split('|').map(Number); return A.playRange(ms, mf, mt); }

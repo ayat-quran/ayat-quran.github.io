@@ -425,5 +425,7 @@ export default {
   "Schriftgröße": "حجم الخط",
   "Seitenaufteilung wie im Medina-Mushaf (Tanzil). Die Zeilen passen sich der Bildschirmbreite an.": "الصفحات كما في مصحف المدينة (Tanzil)، والأسطر تتكيف مع عرض الشاشة.",
   "Die Seite konnte nicht geladen werden.": "تعذر تحميل الصفحة.",
-  "Seite {p} gemerkt": "تم حفظ الصفحة {p}"
+  "Seite {p} gemerkt": "تم حفظ الصفحة {p}",
+  "Ganzkörperwaschung (Ghusl)": "الغسل",
+  "Schritt für Schritt in 3D · 9 Sprachen": "خطوة بخطوة ثلاثي الأبعاد · 9 لغات"
 };
