@@ -319,12 +319,49 @@ function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
     <div class="p3-row">
       <button class="pill-btn" data-w3-play>▶ ${h(UI.wuduPlay[L])}</button>
       <div class="p3-label grow" aria-live="polite"></div>
+      <button class="icon-btn" data-w3-sound aria-label="${h(UI.sound[L])}"></button>
     </div>
     <div class="p3-say w3-say"></div>
     <div class="p3-dots">${WUDU.map((w, i) => `<button data-w3-go="${i}" aria-label="${i + 1}. ${h(w.t[L])}"></button>`).join('')}</div>`;
   const cv = box.querySelector('canvas'), btn = box.querySelector('[data-w3-play]'), lab = box.querySelector('.p3-label');
   const sayBox = box.querySelector('.w3-say'), dots = [...box.querySelectorAll('[data-w3-go]')];
+  const soundBtn = box.querySelector('[data-w3-sound]');
   cv.az = D.WUDU_AZ;
+  // Ton: Erklärung je Schritt als Aufnahme in der App (gleicher Schalter wie beim Gebet);
+  // für Sprachen ohne Aufnahme liest die Stimme des Geräts vor, falls es eine hat
+  const VOICED = ['ar', 'de', 'en', 'tr', 'fr', 'es', 'id'];
+  const audio = new Audio();
+  audio.preload = 'auto';
+  const soundOn = () => settings.learnSound !== false;
+  const paintSound = () => {
+    soundBtn.innerHTML = soundOn()
+      ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>'
+      : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>';
+  };
+  paintSound();
+  const playOne = src => new Promise(res => {
+    audio.onended = audio.onerror = () => res();
+    audio.src = src;
+    audio.play().catch(() => res());
+  });
+  const deviceSay = txt => new Promise(res => {
+    const synth = window.speechSynthesis;
+    const v = synth?.getVoices().find(v => v.lang.toLowerCase().startsWith(L));
+    if (!v) return res();
+    const u = new SpeechSynthesisUtterance(txt);
+    u.voice = v; u.lang = v.lang; u.rate = .95;
+    u.onend = u.onerror = () => res();
+    synth.speak(u);
+  });
+  let run = 0;
+  const speak = async i => {
+    const my = run, alive = () => playing && my === run;
+    if (!soundOn()) return;
+    if (VOICED.includes(L)) await playOne(`audio/wudu/${L}/${i}.mp3`);
+    else await deviceSay(WUDU[i].t[L]);
+    for (const id of WUDU[i].say || []) if (alive()) await playOne(`audio/wudu/${id}.mp3`);
+  };
+  let spoken = null, said = false;
   // Dauer je Schritt: Überblenden, dann die Bewegung (Kopf und Ohren etwas länger); Absicht und Schahada zum Lesen
   const MOVE = 800, DUR = i => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800);
   let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, p = 1;
@@ -345,7 +382,10 @@ function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
     else {
       p = Math.min(1, (dt - MOVE) / DUR(cur));
       show(1);
-      if (p >= 1) {
+      if (!spoken) { const my = run; said = false; spoken = speak(cur).then(() => { if (my === run) said = true; }); }
+      // weiter erst, wenn die Bewegung fertig ist und die Erklärung zu Ende gesprochen
+      if (p >= 1 && said) {
+        spoken = null;
         if (cur === N - 1) { stop(); return; }
         from = cur; cur++; p = 0; t0 = now; text(cur);
       }
@@ -353,17 +393,26 @@ function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
     raf = requestAnimationFrame(frame);
   };
   const stop = () => {
-    playing = false;
+    playing = false; run++; spoken = null;
+    audio.pause(); window.speechSynthesis?.cancel();
     btn.innerHTML = `▶ ${h(UI.wuduPlay[L])}`;
     if (raf) cancelAnimationFrame(raf), raf = 0;
   };
   const start = () => {
     if (cur === N - 1 && p >= 1) { cur = 0; from = 0; }
-    playing = true; from = cur; p = 0; t0 = performance.now() - MOVE; text(cur);
+    playing = true; run++; spoken = null; from = cur; p = 0; t0 = performance.now() - MOVE; text(cur);
+    // iPhone erlaubt Ton nur nach einem Tipp: hier mit einem stillen Ton freischalten
+    audio.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+    audio.play().catch(() => {});
     btn.innerHTML = `⏸ ${h(UI.pause[L])}`;
     raf = requestAnimationFrame(frame);
   };
   btn.addEventListener('click', () => (playing ? stop() : start()));
+  soundBtn.addEventListener('click', () => {
+    settings.learnSound = !soundOn(); save(); paintSound();
+    // Ton aus mitten im Satz: Satz als beendet zählen, damit der Ablauf weiterläuft
+    if (!soundOn()) { audio.pause(); audio.onended?.(); window.speechSynthesis?.cancel(); }
+  });
   dots.forEach((d, i) => d.addEventListener('click', () => { stop(); from = i; cur = i; p = .5; text(i); show(); }));
   rotatable(cv, () => show());
   redrawAll.add(() => show());
