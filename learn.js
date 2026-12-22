@@ -359,7 +359,8 @@ function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
     if (!soundOn()) return;
     if (VOICED.includes(L)) await playOne(`audio/wudu/${L}/${i}.mp3`);
     else await deviceSay(WUDU[i].t[L]);
-    for (const id of WUDU[i].say || []) if (alive()) await playOne(`audio/wudu/${id}.mp3`);
+    // kurze Pause zwischen Erklärung und dem arabischen Satz
+    for (const id of WUDU[i].say || []) { await new Promise(r => setTimeout(r, 700)); if (alive()) await playOne(`audio/wudu/${id}.mp3`); }
   };
   let spoken = null, said = false;
   // Dauer je Schritt: Überblenden, dann die Bewegung (Kopf und Ohren etwas länger); Absicht und Schahada zum Lesen
