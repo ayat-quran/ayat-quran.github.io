@@ -134,6 +134,8 @@ function translation(edition, n) {
   }
   return mem.get(key);
 }
+// Vers-Text genau wie bei Tanzil (mit Basmala vor Vers 1), z. B. für die Tajwīd-Stellen
+export async function arabicRaw(n) { return (await quran())[n]; }
 export async function chapter(edition, n) {
   if (edition === ARABIC) return withoutBasmala(n, (await quran())[n]);
   if (edition === TRANSLIT) {

@@ -51,6 +51,7 @@ let tok = 0, cut = 0, cutTimer = 0, advanced = -1;
 export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '', only: 0, pl: null, rec: null };
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
+export const offChange = fn => listeners.delete(fn);
 const emit = () => listeners.forEach(fn => fn(state));
 
 // In einer Playlist hat jede Sure ihren eigenen Rezitator, sonst gilt die Einstellung
@@ -72,7 +73,7 @@ function load(s, v, basmala) {
   });
   // Nächste Datei schon vorladen, damit es im Auto ohne Pause weitergeht
   const nx = nextOf(s, v, basmala), ni = !nx && state.pl ? state.pl.items[state.pl.i + 1] : null;
-  if (nx) prep(audioUrl(rec(), nx.s, nx.v));
+  if (nx) prep(nx.b ? audioUrl(rec(), 1, 1) : audioUrl(rec(), nx.s, nx.v));
   else if (ni) prep(ni.s === 1 || ni.s === 9 ? audioUrl(ni.r || settings.reciter, ni.s, 1) : audioUrl(ni.r || settings.reciter, 1, 1));
   updateSession();
   emit();
@@ -87,19 +88,21 @@ function nextOf(s, v, basmala) {
   if (state.repeat === 'verse') return { s, v };
   if (v < surah(s).verses) return { s, v: v + 1 };
   if (state.repeat === 'surah') return { s, v: 1 };
+  // Buch-Ansicht: nach dem Ende der Sure mit der nächsten weiter (mit Basmala, außer vor At-Tauba)
+  if (state.cont && s < 114) return { s: s + 1, v: 1, b: s + 1 !== 9 };
   return null;
 }
 
 // Basmala vor Vers 1 jeder Sure außer Al-Fatiha (dort ist sie Vers 1) und At-Tauba.
-export function play(s, v = 1) {
-  state.pl = null; state.rec = null;
+export function play(s, v = 1, cont = false) {
+  state.pl = null; state.rec = null; state.cont = cont;
   state.only = 0;
   state.until = null;
   load(s, v, v === 1 && s !== 1 && s !== 9);
 }
 // Nur einen Vers abspielen, times-mal hintereinander (für den Lernpfad)
 export function playOnly(s, v, times = 1) {
-  state.pl = null; state.rec = null;
+  state.pl = null; state.rec = null; state.cont = false;
   state.only = times;
   state.until = null;
   load(s, v, false);
@@ -111,7 +114,7 @@ export function toggle() {
 }
 // Nur die Verse from bis to einer Sure abspielen (ohne Basmala)
 export function playRange(s, from, to) {
-  state.pl = null; state.rec = null;
+  state.pl = null; state.rec = null; state.cont = false;
   state.only = 0;
   state.until = { s, v: to };
   load(s, from, false);
@@ -132,6 +135,7 @@ export function playList(list, i = 0) {
   i = Math.max(0, Math.min(i, list.items.length - 1));
   const it = list.items[i];
   state.only = 0; state.until = null;
+  state.cont = false;
   state.pl = { id: list.id, name: list.name, items: list.items.map(x => ({ ...x })), i };
   state.rec = it.r || null;
   load(it.s, 1, it.s !== 1 && it.s !== 9);
@@ -178,7 +182,7 @@ function advance() {
   if (!state.basmala && state.s) ST.listened(state.s);
   const n = nextOf(state.s, state.v, state.basmala);
   if (state.only) state.only = n ? state.only - 1 : 0;
-  if (n) load(n.s, n.v, false);
+  if (n) load(n.s, n.v, !!n.b);
   else if (!listStep(1)) { if (!el.ended) el.pause(); state.playing = false; emit(); }
 }
 el.addEventListener('error', () => {

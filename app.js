@@ -14,6 +14,7 @@ import * as RC from './recap.js';
 import { POSES } from './poses.js';
 import * as LG from './i18n.js';
 import * as AD from './adhkar.js';
+import * as MU from './mushaf.js';
 const { tx, plural } = LG;
 
 const { settings, save } = Q;
@@ -63,6 +64,7 @@ let route = {};
 function parseHash() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 's' && +p[1] >= 1 && +p[1] <= 114) return { tab: 'read', s: +p[1], v: +p[2] || 0 };
+  if (p[0] === 'mushaf') return { tab: 'read', mushaf: true, page: +p[1] || 0 };
   if (p[0] === 'learn') return { tab: 'prayer', learn: true };
   if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
   if (p[0] === 'path') return { tab: 'prayer', path: true };
@@ -87,6 +89,7 @@ function render(keepSheet = false) {
   renderTabs();
   if (route.s) return renderReader(route.s, route.v);
   window.scrollTo(0, 0);
+  if (route.mushaf) return cleanup.push(MU.render(app, route.page, { I, openSheet, closeSheet, toast }));
   if (route.learn) return LR.renderLearn(app, null, I.play, I.book);
   if (route.ramadan) return cleanup.push(RM.render(app, I));
   if (route.path) return PT.render(app);
@@ -128,6 +131,7 @@ function renderHome() {
           <div class="ar">سُورَةُ ٱلْفَاتِحَةِ</div>
           <button class="pill-btn" data-go="#/s/1">${I.book} ${tx('Jetzt lesen')}</button>
         </div>`}
+      <button class="learn-card" data-go="#/mushaf"><div class="lc-pose lc-txt" lang="ar" style="font-family:'Amiri Quran',serif;font-size:24px">مصحف</div><div class="grow"><b>${tx('Als Buch lesen')}</b><span>${settings.mushafPage ? tx('Weiter auf Seite {p}', { p: settings.mushafPage }) : tx('Der ganze Quran Seite für Seite, wie im gedruckten Mushaf')}</span></div><span class="chev">${I.right}</span></button>
       <div class="section-h">${tx('Vers des Tages')}</div>
       <div class="card daily" id="daily"><div class="small muted">${tx('Lädt …')}</div></div>
       <div class="section-h">${tx('Vers für deinen Moment')}</div>
@@ -846,6 +850,7 @@ function aboutSheet() {
       <div><b>${tx('Lautschrift:')}</b> ${tx('wird von HikmAya automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.')}</div>
       <div><b>${tx('Übersetzungen:')}</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> ${tx('(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.')}${info ? ' ' + tx('Aktuell: {a}, Version {v}.', { a: h(info.a), v: h(info.v) }) : ''} ${tx('Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.')}</div>
       <div><b>${tx('Rezitation:')}</b> ${tx('Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.')} Quran data provided by Quran Foundation (<a href="https://quran.foundation" target="_blank" rel="noopener">quran.foundation</a>).</div>
+      <div><b>${tx('Buch-Ansicht:')}</b> ${tx('Seitenaufteilung nach Tanzil Quran Metadata (tanzil.net), Lizenz: Creative Commons Attribution 3.0. Tajwīd-Farben nach')} <a href="https://github.com/cpfair/quran-tajweed" target="_blank" rel="noopener">quran-tajweed</a> (Collin Fair), ${tx('Lizenz:')} CC BY 4.0, ${tx('von HikmAya auf den Tanzil-Text 1.1 umgerechnet.')}</div>
       <div><b>${tx('Gebetszeiten:')}</b> ${tx('berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.')}</div>
       <div><b>${tx('3D-Figur:')}</b> ${tx('selbst gebaut, gezeichnet mit three.js (MIT-Lizenz).')}</div>
       <div><b>${tx('Moscheen:')}</b> Overture Maps Foundation (<a href="https://overturemaps.org" target="_blank" rel="noopener">overturemaps.org</a>), ${tx('Lizenz:')} CDLA Permissive 2.0. <b>${tx('Städte:')}</b> GeoNames (<a href="https://www.geonames.org" target="_blank" rel="noopener">geonames.org</a>), ${tx('Lizenz:')} CC BY 4.0. ${tx('Monatlich aktualisiert.')}</div>

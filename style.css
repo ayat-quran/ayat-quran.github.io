@@ -403,3 +403,44 @@ select.plain { border: 0; background: transparent; color: var(--muted); text-ali
 .dua .say-ar { margin: 6px 0; }
 .dua-note { margin-top: 8px; }
 .dua-src { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+
+/* ---------- Buch-Ansicht (Mushaf) ---------- */
+body.mushaf-on .tabs { display: none; }
+html:has(body.mushaf-on), body.mushaf-on, .m-wrap, #m-pages { overflow-anchor: none; }
+.m-head { gap: 6px; position: fixed; left: 0; right: 0; top: 0; z-index: 25; }
+.m-pill { flex: 1; min-width: 0; height: 36px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); background: none; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+.m-num { border: 0; background: none; color: var(--muted); font-size: 19px; font-variant-numeric: tabular-nums; min-width: 48px; padding: 0 4px; }
+.m-wrap { max-width: 760px; margin: 0 auto; padding: calc(var(--safe-t) + 62px) 14px calc(var(--safe-b) + 170px); }
+.m-page { padding: 6px 0 2px; }
+.m-text {
+  font-family: "Amiri Quran", serif; font-size: var(--m-size, 28px); line-height: 2.3; color: var(--ink);
+  text-align: justify; text-align-last: center; word-spacing: .04em;
+  background-image: linear-gradient(to bottom, transparent calc(100% - 1px), var(--line) calc(100% - 1px));
+  background-size: 100% 2.3em;
+}
+.m-v { border-radius: 8px; transition: background .3s; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.m-v.m-active { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-soft); }
+.m-end { color: var(--accent); font-size: .82em; white-space: nowrap; }
+.m-sura { margin: 14px 0 6px; padding: 8px 12px; border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 14px; background: var(--accent-soft); text-align: center; }
+.m-sura span { display: block; font-family: "Amiri Quran", serif; font-size: calc(var(--m-size, 28px) * .9); color: var(--accent-ink); line-height: 1.6; }
+.m-sura small { color: var(--muted); font-size: 12.5px; }
+.m-basm { font-family: "Amiri Quran", serif; font-size: calc(var(--m-size, 28px) * .92); text-align: center; color: var(--ink); line-height: 2; }
+.m-tr { font-size: 15.5px; line-height: 1.55; padding: 8px 4px 12px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.m-tr b { color: var(--accent-ink); font-size: 12.5px; margin-inline-end: 4px; }
+.m-fn { font-size: 13px; color: var(--muted); margin-top: 6px; white-space: pre-line; }
+.m-foot { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.m-foot::before, .m-foot::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--accent) 45%, transparent); }
+.m-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-around; padding: 6px 4px calc(var(--safe-b) + 4px); background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(22px) saturate(1.6); -webkit-backdrop-filter: blur(22px) saturate(1.6); border-top: 1px solid var(--line); }
+.m-bar button { flex: 1; max-width: 96px; border: 0; background: none; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; padding: 3px 0; white-space: nowrap; }
+.m-bar .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: var(--shadow); color: var(--ink); }
+.m-bar .ic svg { width: 20px; height: 20px; }
+.m-bar button.on { color: var(--accent-ink); }
+.m-bar button.on .ic { background: var(--accent); color: #1b1203; }
+.m-input { flex: 1; min-width: 0; font-size: 18px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.m-legend > div { display: flex; align-items: center; gap: 10px; }
+.m-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+/* Tajwīd-Farben (hell und dunkel lesbar) */
+:root { --tj-n: #1f9d55; --tj-q: #2a6fdb; --tj-m4: #e0731a; --tj-m6: #d3263a; --tj-s: #9aa0aa; }
+:root[data-mode="dark"] { --tj-n: #4cd07d; --tj-q: #6aa8ff; --tj-m4: #ff9a4a; --tj-m6: #ff5a6e; --tj-s: #7d8492; }
+.tj-n { color: var(--tj-n); } .tj-q { color: var(--tj-q); } .tj-m4 { color: var(--tj-m4); } .tj-m6 { color: var(--tj-m6); } .tj-s { color: var(--tj-s); }
+.tj-bg-n { background: var(--tj-n); } .tj-bg-q { background: var(--tj-q); } .tj-bg-m4 { background: var(--tj-m4); } .tj-bg-m6 { background: var(--tj-m6); } .tj-bg-s { background: var(--tj-s); }
