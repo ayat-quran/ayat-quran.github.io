@@ -4,8 +4,49 @@ import { settings, surah, audioUrl, RECITERS } from './quran.js';
 
 const el = new Audio();
 el.preload = 'auto';
-const warm = new Audio();
-warm.preload = 'auto';
+
+// Lücken zwischen den Versen kürzen: Die nächste Datei wird ganz vorgeladen,
+// Stille am Anfang und Ende wird gemessen und übersprungen.
+const ready = new Map(); // url -> { src, lead, end }
+const pending = new Map(); // url -> Promise
+let actx = null;
+async function measure(buf) {
+  const C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  actx ||= new C(1, 1, 22050);
+  const a = await actx.decodeAudioData(buf);
+  const d = a.getChannelData(0), sr = a.sampleRate, w = Math.round(sr * .02), n = Math.floor(d.length / w);
+  const rms = new Float32Array(n); let peak = 0;
+  for (let k = 0; k < n; k++) { let q = 0; for (let i = k * w; i < (k + 1) * w; i++) q += d[i] * d[i]; rms[k] = Math.sqrt(q / w); if (rms[k] > peak) peak = rms[k]; }
+  const th = Math.max(.004, peak * .04);
+  let f = 0; while (f < n && rms[f] < th) f++;
+  let l = n - 1; while (l > f && rms[l] < th) l--;
+  if (f >= l) return { lead: 0, end: 0 };
+  return { lead: Math.max(0, f * w / sr - .12), end: Math.min(a.duration, (l + 1) * w / sr + .2) };
+}
+function prep(url) {
+  if (ready.has(url)) return Promise.resolve(ready.get(url));
+  if (pending.has(url)) return pending.get(url);
+  const p = (async () => {
+    let r = { src: url, lead: 0, end: 0 };
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.status);
+      const buf = await res.arrayBuffer();
+      r = { src: URL.createObjectURL(new Blob([buf], { type: 'audio/mpeg' })), lead: 0, end: 0, blob: true };
+      try { Object.assign(r, await measure(buf.slice(0))); } catch { /* ohne Messung abspielen */ }
+    } catch { /* offline o. ä.: normal über die Adresse laden */ }
+    pending.delete(url);
+    if (r.blob) {
+      ready.set(url, r);
+      // nur die letzten paar Dateien im Speicher halten
+      while (ready.size > 4) { const [k, o] = ready.entries().next().value; if (o.src === el.src) break; ready.delete(k); URL.revokeObjectURL(o.src); }
+    }
+    return r;
+  })();
+  pending.set(url, p);
+  return p;
+}
+let tok = 0, cut = 0, cutTimer = 0, advanced = -1;
 
 export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '', only: 0, pl: null, rec: null };
 const listeners = new Set();
@@ -18,14 +59,21 @@ export const reciterName = () => (RECITERS.find(r => r[0] === rec()) || RECITERS
 
 function load(s, v, basmala) {
   Object.assign(state, { s, v, basmala, loading: true, error: '' });
-  el.src = basmala ? audioUrl(rec(), 1, 1) : audioUrl(rec(), s, v);
+  const my = ++tok, url = basmala ? audioUrl(rec(), 1, 1) : audioUrl(rec(), s, v);
+  clearTimeout(cutTimer); cutTimer = 0;
+  // Schon vorgeladen: sofort aus dem Speicher, ohne Stille vorne. Sonst direkt laden (bleibt im Tipp-Moment, wichtig fürs iPhone).
+  const r = ready.get(url);
+  cut = r ? r.end : 0;
+  el.src = r ? r.src : url;
+  if (r?.lead > .05) el.addEventListener('loadedmetadata', () => { if (my === tok) el.currentTime = r.lead; }, { once: true });
+  if (!r) prep(url).then(x => { if (my === tok) cut = x.end; });
   el.play().catch(e => {
     if (e.name === 'NotAllowedError') { state.playing = false; state.loading = false; emit(); }
   });
   // Nächste Datei schon vorladen, damit es im Auto ohne Pause weitergeht
   const nx = nextOf(s, v, basmala), ni = !nx && state.pl ? state.pl.items[state.pl.i + 1] : null;
-  if (nx) warm.src = audioUrl(rec(), nx.s, nx.v);
-  else if (ni) warm.src = ni.s === 1 || ni.s === 9 ? audioUrl(ni.r || settings.reciter, ni.s, 1) : audioUrl(ni.r || settings.reciter, 1, 1);
+  if (nx) prep(audioUrl(rec(), nx.s, nx.v));
+  else if (ni) prep(ni.s === 1 || ni.s === 9 ? audioUrl(ni.r || settings.reciter, ni.s, 1) : audioUrl(ni.r || settings.reciter, 1, 1));
   updateSession();
   emit();
 }
@@ -69,6 +117,7 @@ export function playRange(s, from, to) {
   load(s, from, false);
 }
 export function stop() {
+  tok++; cut = 0; clearTimeout(cutTimer); cutTimer = 0;
   state.only = 0;
   state.until = null;
   el.pause();
@@ -115,13 +164,23 @@ export function progress() { return el.duration ? el.currentTime / el.duration :
 el.addEventListener('playing', () => { state.playing = true; state.loading = false; emit(); });
 el.addEventListener('pause', () => { state.playing = false; emit(); });
 el.addEventListener('waiting', () => { state.loading = true; emit(); });
-el.addEventListener('ended', () => {
+// Am Ende der Stimme schon weiter, nicht erst nach der Stille am Dateiende
+el.addEventListener('timeupdate', () => {
+  if (!cut || el.paused || cutTimer) return;
+  const left = cut - el.currentTime;
+  if (left <= 0) advance();
+  else if (left < .4) { const my = tok; cutTimer = setTimeout(() => { cutTimer = 0; if (my === tok && !el.paused) advance(); }, left * 1000); }
+});
+el.addEventListener('ended', advance);
+function advance() {
+  if (advanced === tok) return;
+  advanced = tok;
   if (!state.basmala && state.s) ST.listened(state.s);
   const n = nextOf(state.s, state.v, state.basmala);
   if (state.only) state.only = n ? state.only - 1 : 0;
   if (n) load(n.s, n.v, false);
-  else if (!listStep(1)) { state.playing = false; emit(); }
-});
+  else if (!listStep(1)) { if (!el.ended) el.pause(); state.playing = false; emit(); }
+}
 el.addEventListener('error', () => {
   if (!el.getAttribute('src')) return;
   Object.assign(state, { playing: false, loading: false, error: navigator.onLine ? 'Audio konnte nicht geladen werden.' : 'Kein Internet – Audio braucht eine Verbindung.' });
