@@ -472,7 +472,8 @@ A.onChange(st => {
   if (route.s && route.s === st.s && !st.basmala) {
     const el = document.getElementById('v' + st.v);
     if (el && el !== lastActive) {
-      lastActive?.classList.remove('active');
+      // alle anderen ausschalten: nach einem Neuzeichnen der Seite zeigt lastActive auf ein altes Element
+      for (const o of document.querySelectorAll('.verse.active')) if (o !== el) o.classList.remove('active');
       el.classList.add('active');
       lastActive = el;
       const r = el.getBoundingClientRect();
