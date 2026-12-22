@@ -49,6 +49,7 @@ export function renderLearn(app, L, iconPlay, iconBook) {
       <p class="muted" style="margin:14px 4px 0">${h(UI.intro[L])}</p>
 
       <div class="section-h">${h(UI.wudu[L])}</div>
+      <div id="wudu-player"></div>
       <div class="card wudu">${WUDU.map((w, i) => `
         <div class="w-row"><div class="w-ico">${w.e}</div><div class="grow"><div class="w-t"><b>${i + 1}.</b> ${h(w.t[L])}</div>${(w.say || []).map(id => phrase(id, L)).join('')}</div></div>`).join('')}
         <p class="hint" style="margin:10px 0 0">${h(WUDU_NOTE[L])}</p>
@@ -82,7 +83,18 @@ async function init3d(app, L) {
   if (!D || !(await D.supported()) || !app.isConnected) return;
   const steps = [...app.querySelectorAll('.step')];
   if (!steps.length) return;
-  const label = (i) => `${i + 1}. ${STEPS[i].h[L]}`;
+  // Mann oder Frau: eine Wahl für alle Bilder, die App merkt sie sich
+  const gender = () => (settings.figure === 'f' ? 'f' : 'm');
+  const redrawAll = new Set();
+  const figSeg = () => `<div class="fig-seg" role="group">${[['m', UI.man[L]], ['f', UI.woman[L]]].map(([g, n]) =>
+    `<button data-fig="${g}" aria-pressed="${gender() === g}" class="${gender() === g ? 'on' : ''}">${h(n)}</button>`).join('')}</div>`;
+  app.addEventListener('click', e => {
+    const b = e.target.closest('[data-fig]');
+    if (!b) return;
+    settings.figure = b.dataset.fig; save();
+    for (const x of app.querySelectorAll('[data-fig]')) { const on = x.dataset.fig === gender(); x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }
+    redrawAll.forEach(f => f());
+  });
 
   // Drehen mit dem Finger: nur waagerecht, damit man die Seite weiter hoch und runter wischen kann
   const rotatable = (cv, redraw) => {
@@ -113,34 +125,59 @@ async function init3d(app, L) {
     const cv = stage.firstChild;
     cv.az = D.DEFAULT_AZ;
     const opts = { finger: !!st.dataset.finger };
-    cv.redraw = () => D.draw(cv, st.dataset.pose, st.dataset.pose, 1, cv.az, opts);
-    stage.redraw = cv.redraw;
+    cv.redraw = () => D.draw(cv, st.dataset.pose, st.dataset.pose, 1, cv.az, { ...opts, gender: gender() });
+    redrawAll.add(() => { if (stage.drawn) cv.redraw(); });
+    const first = cv.redraw;
+    stage.redraw = () => { stage.drawn = true; first(); };
     rotatable(cv, cv.redraw);
     seen.observe(stage);
   }
 
-  // Abspielen: die Figur geht alle Schritte der Rak'a nacheinander durch und spricht dabei mit
+  // Abspielen: die Figur betet beide Rakat ganz durch und spricht dabei mit.
+  // Die Liste darunter zeigt die zweite Rak'a nur als einen Schritt; der Ablauf hier wiederholt
+  // ab Al-Fatiha alles bis zur zweiten Niederwerfung, mit einer anderen kurzen Sure.
+  const r2 = STEPS.findIndex(s => s.r2), fat = STEPS.findIndex(s => s.quran === 1);
+  const item = (i, second) => {
+    const s = STEPS[i];
+    return {
+      i, second, pose: s.pose, say: s.say || [],
+      quran: second && s.quran && s.quran !== 1 ? 108 : s.quran,
+      // Die Basmala vor Al-Fatiha spricht man in der ersten Rak'a im Schritt davor, in der zweiten direkt davor (Vers 1)
+      v0: s.quran === 1 && !second ? 2 : 1,
+    };
+  };
+  const SEQ = [
+    ...STEPS.slice(0, r2 + 1).map((_, i) => item(i, false)),
+    ...(r2 > fat && fat >= 0 ? STEPS.slice(fat, r2).map((_, k) => item(fat + k, true)) : []),
+    ...STEPS.slice(r2 + 1).map((_, k) => item(r2 + 1 + k, false)),
+  ];
+  const label = k => {
+    const q = SEQ[k];
+    return q.second ? `${STEPS[r2].h[L]} · ${STEPS[q.i].h[L]}` : `${q.i + 1}. ${STEPS[q.i].h[L]}`;
+  };
+  // Diese Sätze sagt man schon während der Bewegung, nicht erst danach
+  const DURING = ['takbir', 'sami'];
   const box = app.querySelector('#pray-player');
   box.className = 'card player-3d';
   box.innerHTML = `
-    <div class="stage big"><canvas aria-hidden="true"></canvas><span class="stage-hint">⟲ ${h(UI.turn[L])}</span></div>
+    <div class="stage big"><canvas aria-hidden="true"></canvas>${figSeg()}<span class="stage-hint">⟲ ${h(UI.turn[L])}</span></div>
     <div class="p3-row">
       <button class="pill-btn" data-p3-play>▶ ${h(UI.play[L])}</button>
       <div class="p3-label grow" aria-live="polite">${h(label(0))}</div>
       <button class="icon-btn" data-p3-sound aria-label="${h(UI.sound[L])}"></button>
     </div>
     <div class="p3-say"></div>
-    <div class="p3-dots">${steps.map((_, i) => `<button data-p3-go="${i}" aria-label="${h(label(i))}"></button>`).join('')}</div>`;
+    <div class="p3-dots">${SEQ.map((_, i) => `<button data-p3-go="${i}" aria-label="${h(label(i))}"></button>`).join('')}</div>`;
   const cv = box.querySelector('canvas'), btn = box.querySelector('[data-p3-play]'), lab = box.querySelector('.p3-label');
   const sayBox = box.querySelector('.p3-say'), soundBtn = box.querySelector('[data-p3-sound]');
   const dots = [...box.querySelectorAll('[data-p3-go]')];
   cv.az = D.DEFAULT_AZ;
   const HOLD = 1700, MOVE = 950, AFTER = 500;
   let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, run = 0, look = 'right', finished = false, pre = null;
-  const poseOf = i => STEPS[i].pose;
-  const fingerOf = i => (STEPS[i].say || []).some(x => x === 'tashahhud' || x === 'salawat');
+  const poseOf = k => SEQ[k].pose;
+  const fingerOf = k => SEQ[k].say.some(x => x === 'tashahhud' || x === 'salawat');
   const show = (i, t = 1) => {
-    D.draw(cv, poseOf(from), poseOf(i), t, cv.az, { finger: fingerOf(i), look });
+    D.draw(cv, poseOf(from), poseOf(i), t, cv.az, { finger: fingerOf(i), look, gender: gender() });
     lab.textContent = label(i);
     dots.forEach((d, k) => d.classList.toggle('on', k === i));
   };
@@ -166,12 +203,12 @@ async function init3d(app, L) {
   };
   // Alles abspielen, was in Schritt i gesagt wird; bricht ab, sobald Pause gedrückt wird
   async function speak(i, pre) {
-    const my = run, s = STEPS[i];
+    const my = run, s = SEQ[i];
     const alive = () => playing && my === run && box.isConnected;
     let spoke = !!pre;
     if (pre) await pre;
     const phrases = async () => {
-      for (const id of (pre ? (s.say || []).slice(1) : s.say || [])) {
+      for (const id of (pre ? s.say.slice(1) : s.say)) {
         const n = PHRASES[id].n || 1;
         for (let k = 1; k <= n && alive(); k++) {
           sayLine(id, k, n);
@@ -184,8 +221,8 @@ async function init3d(app, L) {
     // Quran-Teil zuerst (nach Al-Fatiha kommt „Amin“); die Basmala wurde im Schritt davor schon gesprochen
     if (s.quran && alive()) {
       const count = Q.surah(s.quran).verses;
-      for (let v = s.quran === 1 ? 2 : 1; v <= count && alive(); v++) {
-        sayBox.innerHTML = `<div class="small muted">${h(STEPS[i].h[L])} · ${v}/${count}</div>`;
+      for (let v = s.v0; v <= count && alive(); v++) {
+        sayBox.innerHTML = `<div class="small muted">${h(STEPS[s.i].h[L])} · ${h(Q.surah(s.quran).name)} · ${v}/${count}</div>`;
         if (soundOn()) { spoke = true; await playOne(Q.audioUrl(settings.reciter, s.quran, v)); } else await wait(1400);
       }
     }
@@ -199,8 +236,9 @@ async function init3d(app, L) {
     if (!playing || !box.isConnected) return;
     const dt = now - t0;
     if (dt < MOVE) {
-      // „Allahu akbar“ sagt man beim Hinuntergehen oder Aufrichten, nicht erst danach
-      if (!pre && soundOn() && (STEPS[cur].say || [])[0] === 'takbir') { sayLine('takbir', 1, 1); pre = playOne('audio/prayer/takbir.mp3'); }
+      // „Allahu akbar“ und „Sami‘a llahu liman hamidah“ sagt man beim Hinuntergehen oder Aufrichten, nicht erst danach
+      const first = SEQ[cur].say[0];
+      if (!pre && soundOn() && DURING.includes(first)) { sayLine(first, 1, 1); pre = playOne(`audio/prayer/${first}.mp3`); }
       show(cur, dt / MOVE); raf = requestAnimationFrame(frame); return;
     }
     show(cur, 1);
@@ -210,7 +248,7 @@ async function init3d(app, L) {
       if (!playing || my !== run) return;
       await wait(spoke ? AFTER : HOLD);
       if (!playing || my !== run) return;
-      if (cur === steps.length - 1) { finished = true; stop(); return; }
+      if (cur === SEQ.length - 1) { finished = true; stop(); return; }
       from = cur; cur++; t0 = performance.now(); look = 'right';
       sayBox.innerHTML = '';
       raf = requestAnimationFrame(frame);
@@ -262,10 +300,78 @@ async function init3d(app, L) {
   }
   dots.forEach((d, i) => d.addEventListener('click', () => { stop(); finished = false; from = i; cur = i; sayBox.innerHTML = ''; show(i); }));
   rotatable(cv, () => show(cur));
+  redrawAll.add(() => show(cur));
   // Pausieren, wenn man wegscrollt oder die App verlässt
   new IntersectionObserver(es => { if (!es[0].isIntersecting && playing) stop(); }).observe(box);
   document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
   show(0);
+  initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll);
+}
+
+// Waschung in 3D: die Figur sitzt am Wasserhahn und macht jeden Schritt vor; nasse Stellen werden blau
+function initWudu3d(app, L, D, rotatable, gender, figSeg, redrawAll) {
+  const box = app.querySelector('#wudu-player');
+  if (!box) return;
+  const N = WUDU.length;
+  box.className = 'card player-3d';
+  box.innerHTML = `
+    <div class="stage big"><canvas aria-hidden="true"></canvas>${figSeg()}<span class="stage-hint">⟲ ${h(UI.turn[L])}</span></div>
+    <div class="p3-row">
+      <button class="pill-btn" data-w3-play>▶ ${h(UI.wuduPlay[L])}</button>
+      <div class="p3-label grow" aria-live="polite"></div>
+    </div>
+    <div class="p3-say w3-say"></div>
+    <div class="p3-dots">${WUDU.map((w, i) => `<button data-w3-go="${i}" aria-label="${i + 1}. ${h(w.t[L])}"></button>`).join('')}</div>`;
+  const cv = box.querySelector('canvas'), btn = box.querySelector('[data-w3-play]'), lab = box.querySelector('.p3-label');
+  const sayBox = box.querySelector('.w3-say'), dots = [...box.querySelectorAll('[data-w3-go]')];
+  cv.az = D.WUDU_AZ;
+  // Dauer je Schritt: Überblenden, dann die Bewegung (Kopf und Ohren etwas länger); Absicht und Schahada zum Lesen
+  const MOVE = 800, DUR = i => (i === 0 || i === N - 1 ? 3200 : i === 6 ? 4600 : 3800);
+  let cur = 0, from = 0, t0 = 0, playing = false, raf = 0, p = 1;
+  const text = i => {
+    const w = WUDU[i];
+    sayBox.innerHTML = `<div class="small">${h(w.t[L])}</div>${(w.say || []).map(id => { const ph = PHRASES[id]; return `<div class="say-ar" lang="ar">${ph.ar}</div>${L === 'ar' ? '' : `<div class="say-la">${h(ph.la)}</div>`}`; }).join('')}`;
+  };
+  const show = (t = 1) => {
+    D.drawWudu(cv, from, cur, t, p, cv.az, { gender: gender() });
+    lab.textContent = `${WUDU[cur].e} ${cur + 1}/${N}`;
+    dots.forEach((d, k) => d.classList.toggle('on', k === cur));
+  };
+  const frame = now => {
+    raf = 0;
+    if (!playing || !box.isConnected) return;
+    const dt = now - t0;
+    if (dt < MOVE) { p = 0; show(dt / MOVE); }
+    else {
+      p = Math.min(1, (dt - MOVE) / DUR(cur));
+      show(1);
+      if (p >= 1) {
+        if (cur === N - 1) { stop(); return; }
+        from = cur; cur++; p = 0; t0 = now; text(cur);
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  };
+  const stop = () => {
+    playing = false;
+    btn.innerHTML = `▶ ${h(UI.wuduPlay[L])}`;
+    if (raf) cancelAnimationFrame(raf), raf = 0;
+  };
+  const start = () => {
+    if (cur === N - 1 && p >= 1) { cur = 0; from = 0; }
+    playing = true; from = cur; p = 0; t0 = performance.now() - MOVE; text(cur);
+    btn.innerHTML = `⏸ ${h(UI.pause[L])}`;
+    raf = requestAnimationFrame(frame);
+  };
+  btn.addEventListener('click', () => (playing ? stop() : start()));
+  dots.forEach((d, i) => d.addEventListener('click', () => { stop(); from = i; cur = i; p = .5; text(i); show(); }));
+  rotatable(cv, () => show());
+  redrawAll.add(() => show());
+  new IntersectionObserver(es => { if (!es[0].isIntersecting && playing) stop(); }).observe(box);
+  document.addEventListener('visibilitychange', () => { if (document.hidden && playing) stop(); });
+  // Erst zeichnen, wenn der Bereich in den Blick kommt
+  const seen = new IntersectionObserver(es => { if (es[0].isIntersecting) { seen.disconnect(); text(cur); show(); } }, { rootMargin: '200px' });
+  seen.observe(box);
 }
 
 async function fillQuran(app, L) {

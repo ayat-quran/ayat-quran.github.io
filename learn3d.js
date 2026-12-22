@@ -2,6 +2,8 @@
 // Ein einziger WebGL-Renderer zeichnet alle Bilder; jedes Bild ist ein normales 2D-Canvas, in das das Ergebnis kopiert wird.
 // So bleibt es bei einem WebGL-Kontext, auch wenn die Seite viele Bilder zeigt. Gezeichnet wird nur bei Bedarf
 // (sichtbar geworden, gedreht, Abspielen läuft), nie in einer Dauerschleife im Hintergrund.
+// Zwei Szenen: Gebet auf dem Teppich und Waschung auf einem Hocker am Wasserhahn. Die Figur gibt es als Mann
+// (mit Gebetskappe) und als Frau (mit Kopftuch und weitem Kleid); die Bewegungen sind bei beiden gleich.
 let THREE = null;
 
 // Haltungen von der Seite, Blick in Richtung Qibla (+x). x/y wie in einer 200er-Zeichnung, z = Seite (+ = rechts).
@@ -29,8 +31,81 @@ const POSE = {
 };
 POSE.salam = POSE.sit;
 
+// Waschung: Figur sitzt auf einem Hocker, vor ihr (+x) der Wasserhahn
+const SEAT = side({ head: [102, 70, 0], neck: [100, 94, 0], pel: [94, 138, 0] },
+  { sh: [100, 97, .38], el: [104, 120, .42], ha: [117, 134, .3], hi: [94, 140, .17], kn: [128, 141, .19], an: [130, 180, .19], to: [141, 182, .19] });
+const mix = (a, b, s) => [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s, a[2] + (b[2] - a[2]) * s];
+const mir = p => [p[0], p[1], -p[2]];
+const wave = (p, n) => (1 - Math.cos(p * Math.PI * 2 * n)) / 2; // 0 → 1 → 0, n-mal
+const TAP_HAND = [150, 124, .05]; // Hand unter dem Wasserstrahl
+
+// Haltung im Waschungsschritt i bei Fortschritt p (0 … 1); die Reihenfolge folgt WUDU in learn-data.js
+function wuduPose(i, p) {
+  const o = { ...SEAT };
+  const osc = n => Math.sin(p * Math.PI * 2 * n);
+  switch (i) {
+    case 1: { // Hände reiben unter dem Wasser
+      const s = osc(4) * .05;
+      o.rha = [150, 124, .07 + s]; o.lha = [150, 126, -.07 + s];
+      o.rel = [127, 116, .36]; o.lel = [127, 116, -.36];
+      break;
+    }
+    case 2: case 3: { // Wasser mit der rechten Hand zum Mund bzw. zur Nase
+      const w = wave(p, 3);
+      o.rha = mix(TAP_HAND, i === 2 ? [114, 82, .06] : [115, 76, .05], w);
+      o.rel = mix([127, 116, .38], [110, 106, .38], w);
+      if (i === 3) { o.lha = [111, 94, -.12]; o.lel = [103, 118, -.4]; }
+      break;
+    }
+    case 4: { // Gesicht: beide Hände streichen auf und ab
+      const y = 72 + 9 * osc(3);
+      o.rha = [115, y, .11]; o.lha = [115, y, -.11];
+      o.rel = [112, 100, .36]; o.lel = [112, 100, -.36];
+      break;
+    }
+    case 5: { // Arme bis über die Ellbogen, erst rechts, dann links
+      const right = p < .5, s = wave((p % .5) * 2, 2);
+      const ext = { el: [119, 112, .42], ha: [139, 118, .3] };
+      const rub = { el: [113, 120, -.02], ha: mix([135, 116, .2], [120, 110, .3], s) };
+      if (right) { o.rel = ext.el; o.rha = ext.ha; o.lel = rub.el; o.lha = rub.ha; }
+      else { o.lel = mir(ext.el); o.lha = mir(ext.ha); o.rel = mir(rub.el); o.rha = mir(rub.ha); }
+      break;
+    }
+    case 6: { // Über den Kopf streichen (vorne nach hinten und zurück), danach die Ohren
+      if (p < .6) {
+        const x = 114 - 26 * wave(p / .6, 1);
+        const y = 57 + Math.abs(x - 102) * .35;
+        o.rha = [x, y, .12]; o.lha = [x, y, -.12];
+        o.rel = [106, 80, .52]; o.lel = [106, 80, -.52];
+      } else {
+        o.rha = [101, 71, .37]; o.lha = [101, 71, -.37];
+        o.rel = [98, 92, .6]; o.lel = [98, 92, -.6];
+      }
+      break;
+    }
+    case 7: { // Füße: nach vorn beugen, erst den rechten, dann den linken Fuß
+      const right = p < .5, z = right ? .19 : -.19, s = Math.sin(p * Math.PI * 2 * 6) * .04;
+      o.neck = [114, 106, 0]; o.head = [130, 94, 0];
+      o.rsh = [113, 109, .38]; o.lsh = [113, 109, -.38];
+      o.rha = [134, 175, z + .07 + s]; o.lha = [132, 173, z - .07 - s];
+      o.rel = [128, 146, right ? .34 : .05]; o.lel = [128, 146, right ? -.05 : -.34];
+      break;
+    }
+    case 8: // Schahada: rechter Zeigefinger nach oben
+      o.rha = [118, 104, .16]; o.rel = [106, 124, .4];
+      break;
+  }
+  return o;
+}
+// Welche Körperstellen im Schritt nass werden (blau), und ob Wasser läuft
+// face = nur das Gesicht (beim Kopftuch bleibt das Tuch trocken), head = über Kopf bzw. Tuch streichen
+const WET = [[], ['hands'], ['face'], ['face'], ['face'], ['arms'], ['head'], ['feet'], []];
+const WATER = [false, true, true, true, true, true, false, true, false];
+
 const BONES = [['neck', 'pel', .37], ...['r', 'l'].flatMap(s => [
   [s + 'sh', s + 'el', .12], [s + 'el', s + 'ha', .11], [s + 'hi', s + 'kn', .2], [s + 'kn', s + 'an', .18], [s + 'an', s + 'to', .15]])];
+// Frau: weites Kleid – die Beine werden zu breiten, weichen Formen
+const DRESS = { hi: .27, kn: .27, an: .24 };
 const JOINTS = Object.keys(POSE.stand);
 const toV = (p, out) => out.set((p[0] - 100) / 40, (185 - p[1]) / 40, p[2]);
 
@@ -38,6 +113,7 @@ const toV = (p, out) => out.set((p[0] - 100) / 40, (185 - p[1]) / 40, p[2]);
 const SEVEN = [[150, 0], [128, .3], [128, -.3], [76, .17], [76, -.17], [44, .17], [44, -.17]];
 
 let R = null, scene, camera, figure, joints = {}, bones = [], hands = [], rings, finger, arrow, mats;
+let prayerSet, wuduSet, water, cap, hijab, look = null;
 
 export async function supported() {
   try {
@@ -62,12 +138,46 @@ function build() {
   Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
   scene.add(sun);
   const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .62 });
-  mats = { body: M(0xe9e6df), gold: M(0xe0a33c), ring: new THREE.MeshBasicMaterial({ color: 0xf0ac4b, transparent: true }) };
-  // Gebetsteppich mit goldenem Rand, Richtung Qibla längs
+  mats = {
+    body: M(0xe9e6df), gold: M(0xe0a33c), cap: M(0xfbfaf6),
+    scarf: new THREE.MeshStandardMaterial({ color: 0x6d88a6, roughness: .7, side: THREE.DoubleSide }),
+    wet: new THREE.MeshStandardMaterial({ color: 0x58b6f2, roughness: .25, emissive: 0x0d3b66, emissiveIntensity: .5 }),
+    wetScarf: new THREE.MeshStandardMaterial({ color: 0x58b6f2, roughness: .3, emissive: 0x0d3b66, emissiveIntensity: .5, side: THREE.DoubleSide }),
+    ring: new THREE.MeshBasicMaterial({ color: 0xf0ac4b, transparent: true }),
+    water: new THREE.MeshStandardMaterial({ color: 0x7cc8ff, roughness: .1, transparent: true, opacity: .75, emissive: 0x1d6fb8, emissiveIntensity: .35 }),
+  };
+
+  // Gebet: Teppich mit goldenem Rand, Richtung Qibla längs
+  prayerSet = new THREE.Group();
   const rug = new THREE.Mesh(new THREE.BoxGeometry(4.6, .06, 2.2), M(0x1f6f5c));
-  rug.position.y = -.03; rug.receiveShadow = true; scene.add(rug);
+  rug.position.y = -.03; rug.receiveShadow = true; prayerSet.add(rug);
   const edge = new THREE.Mesh(new THREE.BoxGeometry(4.8, .04, 2.4), M(0xb98a2e));
-  edge.position.y = -.05; scene.add(edge);
+  edge.position.y = -.05; prayerSet.add(edge);
+  rings = SEVEN.map(([x, z]) => {
+    const r = new THREE.Mesh(new THREE.RingGeometry(.12, .17, 32), mats.ring);
+    r.rotation.x = -Math.PI / 2; toV([x, 183.5, z], r.position); prayerSet.add(r);
+    return r;
+  });
+  scene.add(prayerSet);
+
+  // Waschung: Fliesenboden, Holzhocker, Säule mit Wasserhahn, Ablauf im Boden
+  wuduSet = new THREE.Group();
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(4.6, .06, 2.2), M(0x8796ab));
+  floor.position.y = -.03; floor.receiveShadow = true; wuduSet.add(floor);
+  const stool = new THREE.Mesh(new THREE.BoxGeometry(.55, .9, .55), M(0x9a6a3c));
+  stool.position.set(-.2, .45, 0); stool.castShadow = stool.receiveShadow = true; wuduSet.add(stool);
+  const pillar = new THREE.Mesh(new THREE.BoxGeometry(.22, 2.3, .34), M(0xd8d2c4));
+  pillar.position.set(1.8, 1.15, 0); pillar.castShadow = true; wuduSet.add(pillar);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc9d1da, roughness: .25, metalness: .8 });
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(.045, .045, .5, 12), steel);
+  pipe.rotation.z = Math.PI / 2; pipe.position.set(1.5, 1.86, .05); wuduSet.add(pipe);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(.05, .04, .12, 12), steel);
+  spout.position.set(1.25, 1.81, .05); wuduSet.add(spout);
+  const drain = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .02, 28), M(0x4a566a));
+  drain.position.set(1.25, .01, .05); wuduSet.add(drain);
+  water = new THREE.Mesh(new THREE.CylinderGeometry(.03, .045, 1.76, 10, 1, true), mats.water);
+  water.position.set(1.25, .9, .05); wuduSet.add(water);
+  scene.add(wuduSet);
 
   figure = new THREE.Group();
   const sph = new THREE.SphereGeometry(1, 24, 16), cyl = new THREE.CylinderGeometry(1, 1, 1, 20);
@@ -78,18 +188,35 @@ function build() {
     if (j === 'head') continue;
     const isHand = j.endsWith('ha');
     const m = new THREE.Mesh(sph, isHand ? mats.gold : mats.body);
-    m.scale.setScalar(isHand ? .14 : radius[j]);
+    m.userData = { base: m.material, r: isHand ? .14 : radius[j], j };
+    m.scale.setScalar(m.userData.r);
     m.castShadow = true; figure.add(m); joints[j] = m;
     if (isHand) hands.push(m);
   }
   const head = new THREE.Mesh(sph, mats.body);
+  head.userData = { base: mats.body, j: 'head' };
   head.scale.setScalar(.34); head.castShadow = true; figure.add(head); joints.head = head;
   for (const [a, b, r] of BONES) {
     const m = new THREE.Mesh(cyl, mats.body);
+    m.userData = { base: mats.body };
     m.castShadow = true; figure.add(m);
-    bones.push({ m, a, b, r });
+    bones.push({ m, a, b, r, r0: r });
   }
-  // Zeigefinger der rechten Hand beim Taschahhud
+  // Mann: Gebetskappe oben auf dem Kopf
+  cap = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 10, 0, Math.PI * 2, 0, Math.PI * .42), mats.cap);
+  cap.scale.setScalar(.36); cap.castShadow = true; figure.add(cap);
+  // Frau: Kopftuch um den Kopf (vorne offen fürs Gesicht) und Umhang über Schultern und Oberarme
+  hijab = new THREE.Group();
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 10, 0, Math.PI * 2, 0, Math.PI * .36), mats.scarf);
+  const open = Math.PI * .62;
+  const wrap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 14, Math.PI + open / 2, Math.PI * 2 - open, Math.PI * .3, Math.PI * .62), mats.scarf);
+  top.scale.setScalar(.385); wrap.scale.setScalar(.385);
+  // Umhang als weiche Form um Hals und Schultern; die Arme kommen darunter heraus wie aus Ärmeln
+  const cape = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 16), mats.scarf);
+  cape.position.y = -.68; cape.scale.set(.34, .46, .55);
+  for (const m of [top, wrap, cape]) { m.castShadow = true; m.userData = { base: mats.scarf }; hijab.add(m); }
+  figure.add(hijab);
+  // Zeigefinger der rechten Hand beim Taschahhud und bei der Schahada
   finger = new THREE.Mesh(new THREE.CylinderGeometry(.035, .035, .3, 10), mats.gold);
   figure.add(finger);
   // Salam: Pfeil neben dem Kopf, der zeigt, wohin man den Kopf dreht (erst nach rechts)
@@ -99,21 +226,45 @@ function build() {
   const tip = new THREE.Mesh(new THREE.ConeGeometry(.11, .24, 16), mats.gold);
   tip.rotation.x = Math.PI / 2; tip.position.z = 1.05;
   arrow.add(shaft, tip); figure.add(arrow);
-  rings = SEVEN.map(([x, z]) => {
-    const r = new THREE.Mesh(new THREE.RingGeometry(.12, .17, 32), mats.ring);
-    r.rotation.x = -Math.PI / 2; toV([x, 183.5, z], r.position); scene.add(r);
-    return r;
-  });
   scene.add(figure);
   camera = new THREE.PerspectiveCamera(30, 4 / 3, .1, 60);
 }
 
-const tmpA = () => new THREE.Vector3();
-let va, vb, up;
-// Figur in eine Haltung setzen; mit t zwischen zwei Haltungen überblenden
-function setPose(from, to = from, t = 1, opts = {}) {
-  va = va || tmpA(); vb = vb || tmpA(); up = up || new THREE.Vector3(0, 1, 0);
-  const A = POSE[from], B = POSE[to];
+// Mann oder Frau: Kappe bzw. Kopftuch zeigen, beim Kleid die Beine breiter machen
+function setLook(g) {
+  if (g === look) return;
+  look = g;
+  const f = g === 'f';
+  cap.visible = !f; hijab.visible = f;
+  for (const b of bones) {
+    const k = b.a.slice(1);
+    b.r = f && DRESS[k] && b.a.length > 2 && b.b.slice(1) !== 'to' ? DRESS[k] : b.r0;
+  }
+  for (const j of JOINTS) {
+    if (j === 'head') continue;
+    const k = j.slice(1), m = joints[j];
+    m.scale.setScalar(f && DRESS[k] ? DRESS[k] : m.userData.r);
+  }
+}
+
+// Nasse Stellen blau färben
+function setWet(parts = []) {
+  const has = p => parts.includes(p);
+  const wetJ = j => (has('hands') && /ha$/.test(j)) || ((has('head') || has('face')) && j === 'head') ||
+    (has('arms') && /(el|ha)$/.test(j)) || (has('feet') && /(an|to)$/.test(j));
+  for (const j of JOINTS) joints[j].material = wetJ(j) ? mats.wet : joints[j].userData.base;
+  for (const b of bones) {
+    const wet = (has('arms') && /el$/.test(b.a) && /ha$/.test(b.b)) || (has('feet') && /an$/.test(b.a));
+    b.m.material = wet ? mats.wet : b.m.userData.base;
+  }
+  for (const m of hijab.children) m.material = has('head') && m !== hijab.children[2] ? mats.wetScarf : mats.scarf;
+}
+
+let va, vb, up, basis, tmpF, tmpU, tmpR;
+// Figur zwischen zwei Haltungen (Objekte mit Gelenkpunkten) überblenden; t = 0 … 1
+function place(A, B, t, opts = {}) {
+  va = va || new THREE.Vector3(); vb = vb || new THREE.Vector3(); up = up || new THREE.Vector3(0, 1, 0);
+  basis = basis || new THREE.Matrix4(); tmpF = tmpF || new THREE.Vector3(); tmpU = tmpU || new THREE.Vector3(); tmpR = tmpR || new THREE.Vector3();
   const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   const pos = {};
   for (const j of JOINTS) {
@@ -127,46 +278,86 @@ function setPose(from, to = from, t = 1, opts = {}) {
     m.scale.set(r, d.length(), r);
     m.quaternion.setFromUnitVectors(up, d.normalize());
   }
-  const w = k => (from === k ? 1 - e : 0) + (to === k ? e : 0);
-  const sujud = w('sujud');
-  mats.ring.opacity = sujud;
-  rings.forEach(r => { r.visible = sujud > .02; });
-  finger.visible = !!opts.finger && w('sit') + w('salam') > .9;
-  finger.position.copy(pos.rha).add(new THREE.Vector3(.16, .02, 0));
-  finger.rotation.set(0, 0, -Math.PI / 2 + .25);
-  arrow.visible = w('salam') > .9;
-  arrow.position.copy(pos.head);
-  arrow.rotation.y = opts.look === 'left' ? Math.PI : 0;
+  // Kopf-Ausrichtung: oben = vom Hals zum Kopf, vorn = senkrecht dazu Richtung Blick
+  tmpU.copy(pos.head).sub(pos.neck).normalize();
+  tmpF.set(tmpU.y, -tmpU.x, 0).normalize();
+  tmpR.crossVectors(tmpF, tmpU);
+  basis.makeBasis(tmpF, tmpU, tmpR);
+  for (const o of [cap, hijab]) { o.position.copy(pos.head); o.quaternion.setFromRotationMatrix(basis); }
   // Für die Kamera: Mitte und Höhe der Figur
   const c = new THREE.Vector3();
   let top = 0;
   for (const j of JOINTS) { c.add(pos[j]); top = Math.max(top, pos[j].y); }
   c.divideScalar(JOINTS.length);
   c.y = top + .35;
+  c.pos = pos;
   return c;
 }
 
-// In ein 2D-Canvas zeichnen; az = Blickwinkel um die Figur
-export function draw(canvas, from, to, t, az, opts) {
-  if (!R) build();
+function render(canvas, c, az, tx) {
   const dpr = Math.min(1.5, devicePixelRatio || 1);
   const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
   if (!w || !h) return;
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   R.setSize(w, h, false);
-  const c = setPose(from, to, t, opts);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
-  // Ganze Figur samt Teppich im Bild: Abstand nach der Höhe der Figur
+  // Ganze Figur samt Boden im Bild: Abstand nach der Höhe der Figur
   const height = c.y, el = .28;
   const ty = height * .42;
   const dist = Math.max(8.2, height * 2.55) * (w / h < 1.2 ? 1.15 : 1);
-  camera.position.set(Math.sin(az) * dist * Math.cos(el) + c.x * .4, ty + Math.sin(el) * dist, Math.cos(az) * dist * Math.cos(el));
-  camera.lookAt(c.x * .4, ty, 0);
+  camera.position.set(Math.sin(az) * dist * Math.cos(el) + tx, ty + Math.sin(el) * dist, Math.cos(az) * dist * Math.cos(el));
+  camera.lookAt(tx, ty, 0);
   R.render(scene, camera);
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, w, h);
   ctx.drawImage(R.domElement, 0, 0);
 }
 
+// Gebet: in ein 2D-Canvas zeichnen; az = Blickwinkel um die Figur; opts.gender = 'm' oder 'f'
+export function draw(canvas, from, to, t, az, opts = {}) {
+  if (!R) build();
+  if (!canvas.clientWidth) return;
+  setLook(opts.gender === 'f' ? 'f' : 'm');
+  cap.visible = look === 'm';
+  prayerSet.visible = true; wuduSet.visible = false;
+  setWet();
+  const c = place(POSE[from], POSE[to], t, opts);
+  const e = t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const w = k => (from === k ? 1 - e : 0) + (to === k ? e : 0);
+  const sujud = w('sujud');
+  mats.ring.opacity = sujud;
+  rings.forEach(r => { r.visible = sujud > .02; });
+  finger.visible = !!opts.finger && w('sit') + w('salam') > .9;
+  finger.position.copy(c.pos.rha).add(new THREE.Vector3(.16, .02, 0));
+  finger.rotation.set(0, 0, -Math.PI / 2 + .25);
+  arrow.visible = w('salam') > .9;
+  arrow.position.copy(c.pos.head);
+  arrow.rotation.y = opts.look === 'left' ? Math.PI : 0;
+  render(canvas, c, az, c.x * .4);
+}
+
+// Waschung: Schritt from → to mit Überblendung t, dann Bewegung im Schritt nach Fortschritt p (0 … 1)
+export function drawWudu(canvas, from, to, t, p, az, opts = {}) {
+  if (!R) build();
+  if (!canvas.clientWidth) return;
+  setLook(opts.gender === 'f' ? 'f' : 'm');
+  // Die Gebetskappe nimmt man zur Waschung ab, sonst kann man nicht über den Kopf streichen
+  cap.visible = false;
+  prayerSet.visible = false; wuduSet.visible = true;
+  const settled = t >= 1;
+  setWet(settled ? WET[to] : []);
+  water.visible = settled ? WATER[to] : false;
+  rings.forEach(r => { r.visible = false; });
+  arrow.visible = false;
+  const c = place(wuduPose(from, 1), wuduPose(to, settled ? p : 0), t);
+  finger.visible = settled && to === 8;
+  finger.position.copy(c.pos.rha).add(new THREE.Vector3(.02, .2, 0));
+  finger.rotation.set(0, 0, 0);
+  c.y = Math.max(c.y, 2.4);
+  render(canvas, c, az, .5);
+}
+
 export const DEFAULT_AZ = .7;
+export const WUDU_AZ = .45;
+export const WUDU_STEPS = WET.length;

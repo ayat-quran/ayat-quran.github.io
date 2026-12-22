@@ -388,5 +388,16 @@ export default {
   "Übersetzungen:": "الترجمات:",
   "„Sucht die Nacht der Bestimmung in den ungeraden Nächten der letzten zehn Tage des Ramadan.“": "",
   "„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“": "",
-  "▶ spielt eine kurze Probe (Sure 112).": "▶ يشغّل عيّنة قصيرة (سورة 112)."
+  "▶ spielt eine kurze Probe (Sure 112).": "▶ يشغّل عيّنة قصيرة (سورة 112).",
+  "Die 99 Namen Allahs": "أسماء الله الحسنى",
+  "Mit Bedeutung und Lautschrift": "التسعة والتسعون اسمًا",
+  "Duas für den Alltag": "أدعية يومية",
+  "Beim Verlassen des Hauses, Essen, Schlafen und mehr": "عند الخروج من البيت والطعام والنوم وغيرها",
+  "Suchen": "بحث",
+  "Alle": "الكل",
+  "Kein Treffer": "لا نتائج",
+  "Quelle": "المصدر",
+  "„Allah hat neunundneunzig Namen, hundert weniger einen. Wer sie sich zu eigen macht, kommt ins Paradies.“": "إن لله تسعة وتسعين اسمًا، من أحصاها دخل الجنة.",
+  "Die Liste folgt der bekannten Überlieferung bei at-Tirmidhi (3507). Gelehrte nennen zum Teil andere Namen; die kurzen Bedeutungen sind nur eine Annäherung.": "القائمة على الرواية المشهورة عند الترمذي (3507)، وقد يذكر العلماء أسماء أخرى.",
+  "Die Übersetzungen der Duas sind sinngemäß. Lerne den arabischen Wortlaut am besten mit jemandem, der ihn gut aussprechen kann.": "تعلّم اللفظ العربي مع من يحسن نطقه."
 };

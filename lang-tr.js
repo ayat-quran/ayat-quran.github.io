@@ -388,5 +388,16 @@ export default {
   "Übersetzungen:": "Mealler:",
   "„Sucht die Nacht der Bestimmung in den ungeraden Nächten der letzten zehn Tage des Ramadan.“": "“Kadir gecesini Ramazan'ın son on gecesinin tek gecelerinde arayın.”",
   "„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“": "“Bir hayra vesile olan, onu yapan gibi sevap alır.”",
-  "▶ spielt eine kurze Probe (Sure 112).": "▶ kısa bir örnek çalar (112. sure)."
+  "▶ spielt eine kurze Probe (Sure 112).": "▶ kısa bir örnek çalar (112. sure).",
+  "Die 99 Namen Allahs": "Allah’ın 99 ismi",
+  "Mit Bedeutung und Lautschrift": "Anlamı ve okunuşuyla",
+  "Duas für den Alltag": "Günlük dualar",
+  "Beim Verlassen des Hauses, Essen, Schlafen und mehr": "Evden çıkarken, yemekte, uyurken ve daha fazlası",
+  "Suchen": "Ara",
+  "Alle": "Tümü",
+  "Kein Treffer": "Sonuç yok",
+  "Quelle": "Kaynak",
+  "„Allah hat neunundneunzig Namen, hundert weniger einen. Wer sie sich zu eigen macht, kommt ins Paradies.“": "“Allah’ın doksan dokuz, yüzden bir eksik ismi vardır. Onları öğrenip benimseyen cennete girer.”",
+  "Die Liste folgt der bekannten Überlieferung bei at-Tirmidhi (3507). Gelehrte nennen zum Teil andere Namen; die kurzen Bedeutungen sind nur eine Annäherung.": "Liste, Tirmizî’deki (3507) bilinen rivayete dayanır. Âlimler bazen başka isimler de sayar; kısa anlamlar yalnızca yaklaşık bir karşılıktır.",
+  "Die Übersetzungen der Duas sind sinngemäß. Lerne den arabischen Wortlaut am besten mit jemandem, der ihn gut aussprechen kann.": "Duaların çevirileri anlam olarak verilmiştir. Arapça metni en iyi, doğru telaffuz eden biriyle öğren."
 };

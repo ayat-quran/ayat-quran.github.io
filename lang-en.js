@@ -388,5 +388,16 @@ export default {
   "Übersetzungen:": "Translations:",
   "„Sucht die Nacht der Bestimmung in den ungeraden Nächten der letzten zehn Tage des Ramadan.“": "“Seek the Night of Decree in the odd nights of the last ten days of Ramadan.”",
   "„Wer zu etwas Gutem hinführt, erhält den gleichen Lohn wie der, der es tut.“": "“Whoever guides to something good receives the same reward as the one who does it.”",
-  "▶ spielt eine kurze Probe (Sure 112).": "▶ plays a short sample (surah 112)."
+  "▶ spielt eine kurze Probe (Sure 112).": "▶ plays a short sample (surah 112).",
+  "Die 99 Namen Allahs": "The 99 Names of Allah",
+  "Mit Bedeutung und Lautschrift": "With meaning and transliteration",
+  "Duas für den Alltag": "Everyday duas",
+  "Beim Verlassen des Hauses, Essen, Schlafen und mehr": "Leaving the house, eating, sleeping and more",
+  "Suchen": "Search",
+  "Alle": "All",
+  "Kein Treffer": "No results",
+  "Quelle": "Source",
+  "„Allah hat neunundneunzig Namen, hundert weniger einen. Wer sie sich zu eigen macht, kommt ins Paradies.“": "“Allah has ninety-nine names, one hundred minus one. Whoever learns them and lives by them will enter Paradise.”",
+  "Die Liste folgt der bekannten Überlieferung bei at-Tirmidhi (3507). Gelehrte nennen zum Teil andere Namen; die kurzen Bedeutungen sind nur eine Annäherung.": "The list follows the well-known narration in at-Tirmidhi (3507). Scholars sometimes list other names; the short meanings are only an approximation.",
+  "Die Übersetzungen der Duas sind sinngemäß. Lerne den arabischen Wortlaut am besten mit jemandem, der ihn gut aussprechen kann.": "The translations of the duas give the meaning. Ideally learn the Arabic wording with someone who pronounces it well."
 };

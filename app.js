@@ -13,6 +13,7 @@ import * as MO from './moments.js';
 import * as RC from './recap.js';
 import { POSES } from './poses.js';
 import * as LG from './i18n.js';
+import * as AD from './adhkar.js';
 const { tx, plural } = LG;
 
 const { settings, save } = Q;
@@ -65,6 +66,8 @@ function parseHash() {
   if (p[0] === 'learn') return { tab: 'prayer', learn: true };
   if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
   if (p[0] === 'path') return { tab: 'prayer', path: true };
+  if (p[0] === 'names') return { tab: 'prayer', names: true };
+  if (p[0] === 'duas') return { tab: 'prayer', duas: true };
   if (p[0] === 'moment' && MO.mood(p[1])) return { tab: 'read', moment: p[1] };
   if (p[0] === 'playlist' && p[1]) return { tab: 'listen', playlist: p[1] };
   return { tab: ['read', 'listen', 'prayer', 'mosques', 'more'].includes(p[0]) ? p[0] : 'read' };
@@ -87,6 +90,8 @@ function render(keepSheet = false) {
   if (route.learn) return LR.renderLearn(app, null, I.play, I.book);
   if (route.ramadan) return cleanup.push(RM.render(app, I));
   if (route.path) return PT.render(app);
+  if (route.names) return AD.renderNames(app);
+  if (route.duas) return AD.renderDuas(app);
   if (route.moment) return renderMoment(route.moment);
   if (route.playlist) { plClick = PL.renderEditor(app, route.playlist, I, openSheet, closeSheet); return; }
   ({ read: renderHome, listen: renderListen, prayer: renderPrayer, mosques: renderMosques, more: renderMore })[route.tab]();
@@ -480,8 +485,11 @@ let heading = null;
 function extraCards() {
   const r = RM.cardText();
   const l = PT.learned(), t = PT.total();
+  const more = `<button class="learn-card" data-go="#/duas"><div class="lc-pose lc-txt">🤲</div><div class="grow"><b>${tx('Duas für den Alltag')}</b><span>${tx('Beim Verlassen des Hauses, Essen, Schlafen und mehr')}</span></div><span class="chev">${I.right}</span></button>`
+    + `<button class="learn-card" data-go="#/names"><div class="lc-pose lc-txt" lang="ar" style="font-family:'Amiri Quran',serif;font-size:22px">الله</div><div class="grow"><b>${tx('Die 99 Namen Allahs')}</b><span>${tx('Mit Bedeutung und Lautschrift')}</span></div><span class="chev">${I.right}</span></button>`;
   return `<button class="learn-card" data-go="#/path"><div class="lc-pose lc-txt">${l ? Math.round(l / t * 100) + '%' : I.book}</div><div class="grow"><b>${tx('Quran fürs Gebet lernen')}</b><span>${l ? tx('{l} von {t} Versen gelernt', { l, t }) : tx('Al-Fatiha und kurze Suren, Vers für Vers')}</span></div><span class="chev">${I.right}</span></button>`
-    + (r ? `<button class="learn-card" data-go="#/ramadan"><div class="lc-pose lc-txt">☾</div><div class="grow"><b>${h(r.title)}</b><span>${h(r.sub)}</span></div><span class="chev">${I.right}</span></button>` : '');
+    + (r ? `<button class="learn-card" data-go="#/ramadan"><div class="lc-pose lc-txt">☾</div><div class="grow"><b>${h(r.title)}</b><span>${h(r.sub)}</span></div><span class="chev">${I.right}</span></button>` : '')
+    + more;
 }
 
 function renderPrayer() {
@@ -788,7 +796,7 @@ function prayerSettingsSheet() {
         settings.adj[k] = Math.max(-60, Math.min(60, +(settings.adj[k] || 0) + +d));
         save();
         for (const row of sheet.querySelectorAll('[data-adj-row]')) row.outerHTML = adjRow(P.PRAYERS.find(p => p[0] === row.dataset.adjRow));
-        if (route.tab === 'prayer' && !route.learn && !route.ramadan && !route.path) render(true);
+        if (route.tab === 'prayer' && !route.learn && !route.ramadan && !route.path && !route.names && !route.duas) render(true);
         return;
       }
       const m = e.target.closest('[data-method]');
