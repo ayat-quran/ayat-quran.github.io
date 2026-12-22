@@ -200,9 +200,11 @@ export function render(app, startPage, ui) {
       box.innerHTML = html;
       first = last = p;
       if (p < PAGES) await add(p + 1, false);
-      const target = (s && v && box.querySelector(`[data-k="${s}:${v}"]`)) || sec(p);
-      window.scrollTo(0, target.getBoundingClientRect().top + scrollY - headH() - (s ? 40 : 6));
-      busy = false;
+      // Sure-Anfang: Kopf der Sure mit Basmala ganz oben zeigen, sonst den Vers
+      const target = (s && v === 1 && box.querySelector(`#m-s${s}`)) || (s && v && box.querySelector(`[data-k="${s}:${v}"]`)) || sec(p);
+      const off = s && v > 1 ? 40 : 6;
+      window.scrollTo(0, target.getBoundingClientRect().top + scrollY - headH() - off);
+      // Seite davor erst danach einfügen; busy bleibt an, damit beim Scrollen nichts dazwischenfunkt
       if (p > 1) await add(p - 1, true);
     } catch {
       box.innerHTML = `<div class="card empty"><p>${tx('Die Seite konnte nicht geladen werden.')}</p><button class="pill-btn" data-m="retry">${tx('Nochmal')}</button></div>`;
