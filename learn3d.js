@@ -113,7 +113,7 @@ const toV = (p, out) => out.set((p[0] - 100) / 40, (185 - p[1]) / 40, p[2]);
 const SEVEN = [[150, 0], [128, .3], [128, -.3], [76, .17], [76, -.17], [44, .17], [44, -.17]];
 
 let R = null, scene, camera, figure, joints = {}, bones = [], hands = [], rings, finger, arrow, mats;
-let prayerSet, wuduSet, water, cap, hijab, cape, skirt, look = null;
+let prayerSet, wuduSet, water, cap, hijab, cape, skirt, deco, look = null;
 
 export async function supported() {
   try {
@@ -140,6 +140,9 @@ function build() {
   const M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .62 });
   mats = {
     body: M(0xe9e6df), gold: M(0xe0a33c), cap: M(0xfbfaf6),
+    // Mann: weißer Thobe (langes Gewand bis zu den Knöcheln), Gesicht hautfarben, damit man Kleid und Kopf unterscheidet
+    thobe: new THREE.MeshStandardMaterial({ color: 0xfbfaf5, roughness: .48, metalness: .02 }),
+    skin: M(0xc99470), seam: M(0xd9d5ca),
     // Frau: schwarze Abaya mit leichtem Glanz (damit sie vor dem dunklen Hintergrund sichtbar bleibt), pinkes Kopftuch
     abaya: new THREE.MeshStandardMaterial({ color: 0x1d1c24, roughness: .42, metalness: .08 }),
     scarf: new THREE.MeshStandardMaterial({ color: 0xf274ad, roughness: .6, side: THREE.DoubleSide }),
@@ -221,7 +224,16 @@ function build() {
   cape = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), mats.scarf);
   cape.castShadow = true;
   figure.add(hijab, cape);
-  // Abaya: langer Rock von der Hüfte bis zu den Knöcheln, nur wenn die Beine gerade stehen
+  // Thobe: runder Stehkragen am Hals und eine Knopfleiste vorne auf der Brust
+  deco = new THREE.Group();
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(.215, .04, 10, 32), mats.seam);
+  collar.rotation.x = Math.PI / 2; collar.position.y = .29;
+  const placket = new THREE.Mesh(new THREE.BoxGeometry(.03, .5, .075), mats.seam);
+  placket.position.set(.36, -.2, 0);
+  deco.add(collar, placket);
+  for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(.022, 10, 8), mats.gold); b.position.set(.38, -.05 - i * .14, 0); deco.add(b); }
+  figure.add(deco);
+  // Abaya bzw. Thobe: langer Rock von der Hüfte bis zu den Knöcheln, nur wenn die Beine gerade stehen
   skirt = new THREE.Mesh(new THREE.CylinderGeometry(.3, .52, 1, 28, 1, true), mats.abaya);
   skirt.castShadow = true; figure.add(skirt);
   // Zeigefinger der rechten Hand beim Taschahhud und bei der Schahada
@@ -243,21 +255,25 @@ function setLook(g) {
   if (g === look) return;
   look = g;
   const f = g === 'f';
-  cap.visible = !f; hijab.visible = f; cape.visible = f;
-  // Körper in der Abaya schwarz; Gesicht und die goldenen Hände bleiben
+  cap.visible = !f; hijab.visible = f; cape.visible = f; deco.visible = !f;
+  // Körper in der Abaya schwarz bzw. im weißen Thobe; die goldenen Hände bleiben
   for (const m of [...Object.values(joints), ...bones.map(b => b.m)]) {
     if (m === joints.head || hands.includes(m)) continue;
-    m.userData.base = f ? mats.abaya : mats.body;
+    m.userData.base = f ? mats.abaya : mats.thobe;
     m.material = m.userData.base;
   }
+  joints.head.userData.base = f ? mats.body : mats.skin;
+  joints.head.material = joints.head.userData.base;
+  skirt.material = f ? mats.abaya : mats.thobe;
+  // Beide Gewänder sind weit geschnitten: Arme und Beine etwas breiter
   for (const b of bones) {
     const k = b.a.slice(1);
-    b.r = f && DRESS[k] && b.a.length > 2 && b.b.slice(1) !== 'to' ? DRESS[k] : b.r0;
+    b.r = DRESS[k] && b.a.length > 2 && b.b.slice(1) !== 'to' ? DRESS[k] : b.r0;
   }
   for (const j of JOINTS) {
     if (j === 'head') continue;
     const k = j.slice(1), m = joints[j];
-    m.scale.setScalar(f && DRESS[k] ? DRESS[k] : m.userData.r);
+    m.scale.setScalar(DRESS[k] ? DRESS[k] : m.userData.r);
   }
 }
 
@@ -304,12 +320,13 @@ function place(A, B, t, opts = {}) {
   tmpR.crossVectors(tmpF, tmpU);
   basis.makeBasis(tmpF, tmpU, tmpR);
   cape.quaternion.setFromRotationMatrix(basis);
+  deco.quaternion.copy(cape.quaternion); deco.position.copy(pos.neck);
   // reicht oben bis unters Kopftuch, damit Hals und Schultern bedeckt sind
   cape.scale.set(.42, .9, .58);
   cape.position.copy(pos.neck).addScaledVector(tmpU, .3 - .45);
   const hip = pos.rhi.clone().add(pos.lhi).multiplyScalar(.5), feet = pos.ran.clone().add(pos.lan).multiplyScalar(.5);
   const leg = feet.clone().sub(hip), len = leg.length();
-  skirt.visible = look === 'f' && leg.y / len < -.94;
+  skirt.visible = leg.y / len < -.94;
   if (skirt.visible) {
     skirt.position.copy(hip).addScaledVector(leg, .5);
     skirt.scale.set(1, len + .1, 1);
