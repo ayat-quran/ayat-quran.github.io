@@ -467,6 +467,8 @@ A.onChange(st => {
   else if (route.tab === 'listen' && !route.s) { const y = scrollY; renderListen(); scrollTo(0, y); }
   const btn = document.getElementById('play-surah');
   if (btn && route.s) { const on = st.s === route.s && st.playing; btn.classList.toggle('on', on); btn.innerHTML = on ? I.pause : I.play; }
+  // Mitlesen: beim Abspielen leuchtet der aktuelle Vers, die anderen treten zurück
+  document.body.classList.toggle('reading', !!(route.s && route.s === st.s && st.playing && !st.basmala));
   if (route.s && route.s === st.s && !st.basmala) {
     const el = document.getElementById('v' + st.v);
     if (el && el !== lastActive) {
@@ -842,7 +844,7 @@ function aboutSheet() {
       <div><b>${tx('Arabischer Quran-Text:')}</b> ${tx('Tanzil Quran Text (Uthmani, Version 1.1), © 2007–2021 Tanzil Project, Lizenz: Creative Commons Attribution 3.0. Der Text wird unverändert verwendet. Updates und Original:')} <a href="https://tanzil.net" target="_blank" rel="noopener">tanzil.net</a></div>
       <div><b>${tx('Lautschrift:')}</b> ${tx('wird von HikmAya automatisch aus dem arabischen Text erzeugt. Sie ist eine Lesehilfe und ersetzt nicht das Lernen der arabischen Aussprache.')}</div>
       <div><b>${tx('Übersetzungen:')}</b> <a href="https://quranenc.com" target="_blank" rel="noopener">QuranEnc.com</a> ${tx('(Encyclopedia of the Translations of the Meanings of the Noble Quran), unverändert, mit Fußnoten.')}${info ? ' ' + tx('Aktuell: {a}, Version {v}.', { a: h(info.a), v: h(info.v) }) : ''} ${tx('Hinweise zu einer Übersetzung bitte direkt an QuranEnc.com.')}</div>
-      <div><b>${tx('Rezitation:')}</b> ${tx('Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.')}</div>
+      <div><b>${tx('Rezitation:')}</b> ${tx('Audio von everyayah.com. Die Rechte an den Aufnahmen liegen bei den Rezitatoren.')} Quran data provided by Quran Foundation (<a href="https://quran.foundation" target="_blank" rel="noopener">quran.foundation</a>).</div>
       <div><b>${tx('Gebetszeiten:')}</b> ${tx('berechnet mit adhan-js (MIT-Lizenz), direkt auf dem iPhone.')}</div>
       <div><b>${tx('3D-Figur:')}</b> ${tx('selbst gebaut, gezeichnet mit three.js (MIT-Lizenz).')}</div>
       <div><b>${tx('Moscheen:')}</b> Overture Maps Foundation (<a href="https://overturemaps.org" target="_blank" rel="noopener">overturemaps.org</a>), ${tx('Lizenz:')} CDLA Permissive 2.0. <b>${tx('Städte:')}</b> GeoNames (<a href="https://www.geonames.org" target="_blank" rel="noopener">geonames.org</a>), ${tx('Lizenz:')} CC BY 4.0. ${tx('Monatlich aktualisiert.')}</div>

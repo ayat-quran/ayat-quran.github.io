@@ -121,7 +121,11 @@ a { color: var(--accent-ink); }
 .basmala { font-family: "Amiri Quran", serif; font-size: 30px; text-align: center; direction: rtl; margin: 10px 0 4px; line-height: 2; }
 
 .verse { background: var(--card); border-radius: 22px; padding: 14px 16px 16px; box-shadow: var(--shadow); margin-bottom: 12px; scroll-margin-top: 90px; transition: box-shadow .3s, background .3s; }
-.verse.active { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.verse.active { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.verse.active .v-ar { color: var(--accent-ink); }
+.verse.active .v-tr, .verse.active .v-tl { font-weight: 500; }
+body.reading .verse:not(.active) { opacity: .45; }
+body.reading .verse { transition: opacity .4s, box-shadow .3s, background .3s; }
 .verse.flash { background: var(--accent-soft); }
 .v-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .v-no { font-size: 12px; font-weight: 700; color: var(--accent-ink); background: var(--accent-soft); border-radius: 99px; padding: 3px 10px; margin-inline-end: auto; }
