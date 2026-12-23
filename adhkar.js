@@ -1,5 +1,6 @@
 // Die 99 Namen Allahs und Duas für den Alltag: Arabisch, Lautschrift und Bedeutung in der Sprache der App.
 import * as Q from './quran.js';
+import * as A from './audio.js';
 import { tx } from './i18n.js';
 import { NAMES } from './names-data.js';
 import { CATS, DUAS } from './duas-data.js';
@@ -16,6 +17,12 @@ const head = (title, sub) => `
     <span style="width:40px"></span>
   </header>`;
 
+// Erst einschalten, wenn alle 99 Aufnahmen in audio/names/ liegen und angehört sind
+const NAMES_AUDIO = false;
+const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+const STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
+
+// Gibt eine Aufräum-Funktion zurück (Ton aus beim Verlassen)
 export function renderNames(app) {
   const L = Q.uiLang();
   app.innerHTML = `${head(tx('Die 99 Namen Allahs'), tx('Mit Bedeutung und Lautschrift'))}
@@ -33,9 +40,11 @@ export function renderNames(app) {
             ${L === 'ar' ? '' : `<b>${h(n[1])}</b><span>${h(n[COL[L]])}</span>`}
           </div>
           <div class="name-ar" lang="ar">${n[0]}</div>
+          ${!NAMES_AUDIO ? '' : `<button class="v-act name-play" data-name="${i}" aria-label="${h(tx('Anhören'))}: ${h(L === 'ar' ? n[0] : n[1])}">${PLAY}</button>`}
         </div>`).join('')}</div>
       <p class="hint names-empty" hidden>${tx('Kein Treffer')}</p>
       <p class="hint">${tx('Die Liste folgt der bekannten Überlieferung bei at-Tirmidhi (3507). Gelehrte nennen zum Teil andere Namen; die kurzen Bedeutungen sind nur eine Annäherung.')}</p>
+      ${NAMES_AUDIO ? `<p class="hint">${tx('Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.')}</p>` : ''}
     </main>`;
   const input = app.querySelector('.names-search'), rows = [...app.querySelectorAll('.name-row')], empty = app.querySelector('.names-empty');
   input.addEventListener('input', () => {
@@ -44,6 +53,32 @@ export function renderNames(app) {
     for (const r of rows) { const on = !q || r.dataset.q.includes(q); r.hidden = !on; any = any || on; }
     empty.hidden = any;
   });
+
+  if (!NAMES_AUDIO) return;
+  // Aufnahmen der Namen: eine kleine Datei je Name, immer nur eine zur gleichen Zeit
+  const el = new Audio();
+  let on = null;
+  const mark = b => {
+    if (on) { on.innerHTML = PLAY; on.closest('.name-row').classList.remove('playing'); }
+    on = b;
+    if (b) { b.innerHTML = STOP; b.closest('.name-row').classList.add('playing'); }
+  };
+  const say = b => {
+    if (on === b) { el.pause(); return mark(null); }
+    if (A.state.playing) A.toggle();
+    mark(b);
+    el.src = `audio/names/${b.dataset.name}.mp3`;
+    el.play().catch(e => {
+      if (e.name === 'AbortError' || on !== b) return; // schon der nächste Name angetippt
+      mark(null);
+      const t = document.getElementById('toast');
+      t.textContent = tx(navigator.onLine ? 'Audio konnte nicht geladen werden.' : 'Kein Internet – Audio braucht eine Verbindung.');
+      t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200);
+    });
+  };
+  el.addEventListener('ended', () => mark(null));
+  app.querySelector('.names-list').addEventListener('click', e => { const b = e.target.closest('.name-row')?.querySelector('.name-play'); if (b) say(b); });
+  return () => { el.pause(); el.removeAttribute('src'); };
 }
 
 let cat = 'all';
@@ -80,26 +115,30 @@ export function renderDuas(app) {
 }
 
 // Duas aus dem Quran: Wortlaut aus dem Tanzil-Text der App, ab dem Wort, mit dem das Bittgebet beginnt
+export async function duaVerses(d) {
+  const [s, a, b] = d.q;
+  const ar = await Q.chapter(Q.ARABIC, s);
+  const parts = [];
+  for (let v = a; v <= b; v++) {
+    let t = ar[v - 1];
+    if (v === a && d.from) {
+      // Wort ohne Vokalzeichen vergleichen: die Reihenfolge der Zeichen (z. B. Schadda und Fatha) kann abweichen
+      const bare = w => w.replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').replace(/[\u0622\u0671]/g, '\u0627');
+      const words = t.split(' '), k = words.findIndex(w => bare(w) === bare(d.from));
+      if (k > 0) t = words.slice(k).join(' ');
+    }
+    parts.push(`${h(t)} <span class="v-end">﴿${Q.arNum(v)}﴾</span>`);
+  }
+  return parts.join(' ');
+}
 async function fillQuran(app) {
   for (const [i, d] of DUAS.entries()) {
     if (!d.q) continue;
-    const [s, a, b] = d.q;
     try {
-      const ar = await Q.chapter(Q.ARABIC, s);
+      const html = await duaVerses(d);
       const el = app.querySelector(`[data-dua="${i}"]`);
       if (!el || !el.isConnected) return;
-      const parts = [];
-      for (let v = a; v <= b; v++) {
-        let t = ar[v - 1];
-        if (v === a && d.from) {
-          // Wort ohne Vokalzeichen vergleichen: die Reihenfolge der Zeichen (z. B. Schadda und Fatha) kann abweichen
-          const bare = w => w.replace(/[\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g, '').replace(/[\u0622\u0671]/g, '\u0627');
-          const words = t.split(' '), k = words.findIndex(w => bare(w) === bare(d.from));
-          if (k > 0) t = words.slice(k).join(' ');
-        }
-        parts.push(`${h(t)} <span class="v-end">﴿${Q.arNum(v)}﴾</span>`);
-      }
-      el.innerHTML = parts.join(' ');
+      el.innerHTML = html;
     } catch { /* offline: der eingebaute Wortlaut bleibt stehen */ }
   }
 }

@@ -15,6 +15,7 @@ import { POSES } from './poses.js';
 import * as LG from './i18n.js';
 import * as AD from './adhkar.js';
 import * as MU from './mushaf.js';
+import * as FD from './feed.js';
 const { tx, plural } = LG;
 
 const { settings, save } = Q;
@@ -65,6 +66,7 @@ function parseHash() {
   const p = location.hash.replace(/^#\/?/, '').split('/');
   if (p[0] === 's' && +p[1] >= 1 && +p[1] <= 114) return { tab: 'read', s: +p[1], v: +p[2] || 0 };
   if (p[0] === 'mushaf') return { tab: 'read', mushaf: true, page: +p[1] || 0 };
+  if (p[0] === 'feed') return { tab: 'read', feed: true };
   if (p[0] === 'learn') return { tab: 'prayer', learn: true };
   if (p[0] === 'ghusl') return { tab: 'prayer', learn: true, ghusl: true };
   if (p[0] === 'ramadan') return { tab: 'prayer', ramadan: true };
@@ -90,11 +92,12 @@ function render(keepSheet = false) {
   renderTabs();
   if (route.s) return renderReader(route.s, route.v);
   window.scrollTo(0, 0);
-  if (route.mushaf) return cleanup.push(MU.render(app, route.page, { I, openSheet, closeSheet, toast }));
+  if (route.mushaf) return cleanup.push(MU.render(app, route.page, { I, openSheet, closeSheet, toast, cardSheet, shareVerse }));
+  if (route.feed) return cleanup.push(FD.render(app, { I, openSheet, toast, cardSheet, go }));
   if (route.learn) return LR.renderLearn(app, null, I.play, I.book, route.ghusl && 'ghusl');
   if (route.ramadan) return cleanup.push(RM.render(app, I));
   if (route.path) return PT.render(app);
-  if (route.names) return AD.renderNames(app);
+  if (route.names) return cleanup.push(AD.renderNames(app) || (() => {}));
   if (route.duas) return AD.renderDuas(app);
   if (route.moment) return renderMoment(route.moment);
   if (route.playlist) { plClick = PL.renderEditor(app, route.playlist, I, openSheet, closeSheet); return; }
@@ -132,6 +135,7 @@ function renderHome() {
           <div class="ar">سُورَةُ ٱلْفَاتِحَةِ</div>
           <button class="pill-btn" data-go="#/s/1">${I.book} ${tx('Jetzt lesen')}</button>
         </div>`}
+      <button class="learn-card" data-go="#/feed"><div class="lc-pose" style="color:var(--accent)"><svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px;height:40px"><rect x="17" y="6" width="30" height="52" rx="7" fill="currentColor" fill-opacity=".16"/><path d="M32 43V22M24 29l8-8 8 8"/></svg></div><div class="grow"><b>${tx('Impulse')}</b><span>${tx('Verse, Duas und Namen Allahs zum Hochwischen')}</span></div><span class="chev">${I.right}</span></button>
       <button class="learn-card" data-go="#/mushaf"><div class="lc-pose" style="color:var(--accent)"><svg viewBox="0 0 64 64" aria-hidden="true" style="width:44px;height:44px"><path d="M17 56 47 38M47 56 17 38" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" opacity=".55"/><path d="M32 16c-6-4-15-5-24-3v30c9-2 18-1 24 3 6-4 15-5 24-3V13c-9-2-18-1-24 3z" fill="currentColor" opacity=".18"/><path d="M32 16c-6-4-15-5-24-3v30c9-2 18-1 24 3 6-4 15-5 24-3V13c-9-2-18-1-24 3zM32 16v30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M13 21h13M13 27h13M13 33h13M38 21h13M38 27h13M38 33h13" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".7"/></svg></div><div class="grow"><b>${tx('Als Buch lesen')}</b><span>${settings.mushafPage ? tx('Weiter auf Seite {p}', { p: settings.mushafPage }) : tx('Der ganze Quran Seite für Seite, wie im gedruckten Mushaf')}</span></div><span class="chev">${I.right}</span></button>
       <div class="section-h">${tx('Vers des Tages')}</div>
       <div class="card daily" id="daily"><div class="small muted">${tx('Lädt …')}</div></div>

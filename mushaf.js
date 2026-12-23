@@ -85,13 +85,15 @@ const ICON = {
 
 // Öffnet die Buch-Ansicht. Gibt eine Aufräum-Funktion zurück.
 export function render(app, startPage, ui) {
-  const { I, openSheet, closeSheet, toast } = ui;
+  const { I, openSheet, closeSheet, toast, cardSheet, shareVerse } = ui;
   document.body.classList.add('mushaf-on');
   settings.mushafTajweed ??= true;
   settings.mushafSize ||= 28;
   settings.mushafMarks ||= [];
   let page = Math.min(PAGES, Math.max(1, startPage || settings.mushafPage || 1));
   let first = 0, last = 0, busy = false, alive = true, pages = null, tjMap = null, autoSpeed = 0, autoRaf = 0, saveT = 0;
+  // Lautschrift gehört zur Übersetzung dazu; auf Arabisch erst, wenn man sie einschaltet
+  const showLa = () => settings.mushafLa ?? Q.uiLang() !== 'ar';
   let topVerse = null; // oberster sichtbarer Vers [s, v]
 
   app.innerHTML = `
@@ -124,11 +126,12 @@ export function render(app, startPage, ui) {
     const list = versesOf(pages, p);
     const suras = [...new Set(list.map(x => x[0]))];
     const ed = settings.edition, info = settings.mushafTr ? Q.editionInfo(ed) : null;
-    const [ar, raw, tr, fn] = await Promise.all([
+    const [ar, raw, tr, fn, la] = await Promise.all([
       Promise.all(suras.map(s => Q.chapter(Q.ARABIC, s))),
       Promise.all(suras.map(s => Q.arabicRaw(s))),
       info ? Promise.all(suras.map(s => Q.chapter(ed, s).catch(() => null))) : null,
       info ? Promise.all(suras.map(s => Q.notes(ed, s).catch(() => null))) : null,
+      settings.mushafTr && showLa() ? Promise.all(suras.map(s => Q.chapter(Q.TRANSLIT, s))) : null,
     ]);
     const dir = info?.d === 'rtl' ? 'rtl' : 'ltr';
     let html = '', run = '';
@@ -144,9 +147,10 @@ export function render(app, startPage, ui) {
       const shift = raw[k][v - 1].length - t.length;
       const body = settings.mushafTajweed && tjMap ? colorize(t, tjMap.get(s + ':' + v), shift) : h(t);
       run += `<span class="m-v${A.state.s === s && A.state.v === v && !A.state.basmala ? ' m-active' : ''}" data-k="${s}:${v}">${body}<span class="m-end">﴿${Q.arNum(v)}﴾</span></span> `;
-      if (info && tr?.[k]?.[v - 1]) {
+      const lt = la?.[k]?.[v - 1], tt = tr?.[k]?.[v - 1];
+      if (lt || tt) {
         flush();
-        html += `<div class="m-tr" dir="${dir}"><b>${s}:${v}</b> ${h(tr[k][v - 1])}${fn?.[k]?.[v - 1] ? `<div class="m-fn">${h(fn[k][v - 1])}</div>` : ''}</div>`;
+        html += `<div class="m-tr">${lt ? `<div class="m-la" dir="ltr"><b>${s}:${v}</b> ${h(lt)}</div>` : ''}${tt ? `<div dir="${dir}">${lt ? '' : `<b>${s}:${v}</b> `}${h(tt)}</div>` : ''}${tt && fn?.[k]?.[v - 1] ? `<div class="m-fn" dir="${dir}">${h(fn[k][v - 1])}</div>` : ''}</div>`;
       }
     }
     flush();
@@ -279,6 +283,38 @@ export function render(app, startPage, ui) {
   }
 
   const firstOfPage = () => versesOf(pages, page)[0];
+  // Teilen: Vers der Seite aussuchen, dann als Bild oder Text (wie im Leser), oder die ganze Seite als Text
+  async function shareSheet() {
+    const p = page, list = versesOf(pages, p);
+    let texts;
+    try { texts = new Map(await Promise.all([...new Set(list.map(x => x[0]))].map(async s => [s, await Q.chapter(Q.ARABIC, s)]))); } catch { return toast?.(tx('Die Seite konnte nicht geladen werden.')); }
+    const has = r => r && list.some(([s, v]) => s === r[0] && v === r[1]);
+    const playing = A.state.playing && !A.state.basmala ? [A.state.s, A.state.v] : null;
+    let cur = has(playing) ? playing : has(topVerse) ? topVerse : list[0];
+    openSheet(tx('Teilen'), `
+      <div class="section-h" style="margin-top:0">${tx('Vers auswählen')}</div>
+      <div class="lang-chips m-pick">${list.map(([s, v]) => `<button data-pick="${s}:${v}">${s}:${v}</button>`).join('')}</div>
+      <div class="card m-pick-ar" lang="ar" dir="rtl"></div>
+      <div class="list" style="margin-top:12px">
+        <button class="set" data-pick-as="card"><div class="grow">${tx('Als Bild')}<div class="small muted">${tx('Schöne Karte für den Status')}</div></div></button>
+        <button class="set" data-pick-as="text"><div class="grow">${tx('Als Text')}<div class="small muted">${tx('Arabisch, Lautschrift und Übersetzung')}</div></div></button>
+        <button class="set" data-pick-as="page"><div class="grow">${tx('Ganze Seite als Text')}<div class="small muted">${tx('Seite {p}', { p })} · ${tx('Arabisch')}</div></div></button>
+      </div>`, sh => {
+      const paint = () => {
+        for (const b of sh.querySelectorAll('[data-pick]')) { const on = b.dataset.pick === cur.join(':'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+        sh.querySelector('.m-pick-ar').textContent = `${texts.get(cur[0])[cur[1] - 1]} ﴿${Q.arNum(cur[1])}﴾`;
+      };
+      sh.addEventListener('click', e => {
+        const k = e.target.closest('[data-pick]'), as = e.target.closest('[data-pick-as]')?.dataset.pickAs;
+        if (k) { cur = k.dataset.pick.split(':').map(Number); return paint(); }
+        if (!as) return;
+        closeSheet();
+        if (as === 'card') cardSheet(...cur); else if (as === 'text') shareVerse(...cur); else share();
+      });
+      paint();
+      sh.querySelector('[data-pick].on')?.scrollIntoView({ block: 'nearest' });
+    });
+  }
   async function share() {
     const list = versesOf(pages, page), [s0, v0] = list[0], [s1, v1] = list[list.length - 1];
     const ar = await Promise.all([...new Set(list.map(x => x[0]))].map(async s => [s, await Q.chapter(Q.ARABIC, s)]));
@@ -321,6 +357,7 @@ export function render(app, startPage, ui) {
     openSheet(tx('Mehr'), `
       <div class="list">
         <label class="set"><div class="grow">${tx('Tajwīd-Farben')}</div><input type="checkbox" id="m-tj" ${settings.mushafTajweed ? 'checked' : ''}></label>
+        <label class="set"><div class="grow">${tx('Lautschrift')}<div class="small muted">${tx('Erscheint zusammen mit der Übersetzung')}</div></div><input type="checkbox" id="m-la" ${showLa() ? 'checked' : ''}></label>
       </div>
       <div class="card stack small m-legend">${LEGEND.map(([g, l]) => `<div><span class="m-dot tj-bg-${g}"></span>${tx(l)}</div>`).join('')}</div>
       <div class="list" style="margin-top:12px">
@@ -332,6 +369,7 @@ export function render(app, startPage, ui) {
         if (settings.mushafTajweed && !tjMap) tjMap = await loadTj().catch(() => null);
         jump(page);
       });
+      sh.querySelector('#m-la').addEventListener('change', e => { settings.mushafLa = e.target.checked; save(); if (settings.mushafTr) jump(page); });
       const sz = sh.querySelector('#m-sz');
       sz.addEventListener('input', () => { sh.querySelector('#m-sz-v').textContent = sz.value; app.querySelector('.m-wrap').style.setProperty('--m-size', sz.value + 'px'); });
       sz.addEventListener('change', () => { settings.mushafSize = +sz.value; save(); });
@@ -363,7 +401,7 @@ export function render(app, startPage, ui) {
       return toast?.(i >= 0 ? tx('Lesezeichen entfernt') : tx('Seite {p} gemerkt', { p: page }));
     }
     if (k === 'auto') return setAuto((autoSpeed + 1) % 4);
-    if (k === 'share') return share();
+    if (k === 'share') return shareSheet();
     if (k === 'trans') { settings.mushafTr = !settings.mushafTr; save(); paintBar(); return jump(page); }
     if (k === 'more') return moreSheet();
   }
