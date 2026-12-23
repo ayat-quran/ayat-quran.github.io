@@ -427,5 +427,21 @@ export default {
   "Die Seite konnte nicht geladen werden.": "The page could not be loaded.",
   "Seite {p} gemerkt": "Page {p} saved",
   "Ganzkörperwaschung (Ghusl)": "Full-body wash (Ghusl)",
-  "Schritt für Schritt in 3D · 9 Sprachen": "Step by step in 3D · 9 languages"
+  "Schritt für Schritt in 3D · 9 Sprachen": "Step by step in 3D · 9 languages",
+  "Deine Meinung": "Your feedback",
+  "Verbesserung vorschlagen": "Suggest an improvement",
+  "Wünsche, Ideen und Fehler per E-Mail schicken": "Send wishes, ideas and bugs by email",
+  "Vorschläge schickst du selbst mit deiner Mail-App. Wir erhalten dabei deine E-Mail-Adresse und deinen Text und nutzen beides nur, um deinen Vorschlag zu bearbeiten.": "You send suggestions yourself with your mail app. We then receive your email address and your text and use both only to handle your suggestion.",
+  "Idee": "Idea",
+  "Fehler": "Bug",
+  "Sonstiges": "Other",
+  "Was fehlt dir, was stört dich? Jeder Vorschlag wird gelesen.": "What is missing, what bothers you? Every suggestion is read.",
+  "Schreib hier deinen Vorschlag …": "Write your suggestion here …",
+  "Dein Vorschlag": "Your suggestion",
+  "In Mail-App öffnen": "Open in mail app",
+  "Text und Adresse kopieren": "Copy text and address",
+  "Deine Mail-App öffnet sich mit dem fertigen Text. Tippe dort auf Senden.": "Your mail app opens with the finished text. Tap Send there.",
+  "Bitte schreib zuerst etwas.": "Please write something first.",
+  "Kopiert": "Copied",
+  "Kopieren nicht möglich": "Copying not possible"
 };

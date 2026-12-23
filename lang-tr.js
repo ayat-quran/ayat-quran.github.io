@@ -427,5 +427,21 @@ export default {
   "Die Seite konnte nicht geladen werden.": "Sayfa yüklenemedi.",
   "Seite {p} gemerkt": "Sayfa {p} kaydedildi",
   "Ganzkörperwaschung (Ghusl)": "Gusül abdesti",
-  "Schritt für Schritt in 3D · 9 Sprachen": "Adım adım 3D · 9 dil"
+  "Schritt für Schritt in 3D · 9 Sprachen": "Adım adım 3D · 9 dil",
+  "Deine Meinung": "Görüşün",
+  "Verbesserung vorschlagen": "İyileştirme öner",
+  "Wünsche, Ideen und Fehler per E-Mail schicken": "İstek, fikir ve hataları e-postayla gönder",
+  "Vorschläge schickst du selbst mit deiner Mail-App. Wir erhalten dabei deine E-Mail-Adresse und deinen Text und nutzen beides nur, um deinen Vorschlag zu bearbeiten.": "Önerileri kendi e-posta uygulamanla gönderirsin. Bu sırada e-posta adresini ve metnini alırız ve ikisini de yalnızca önerini değerlendirmek için kullanırız.",
+  "Idee": "Fikir",
+  "Fehler": "Hata",
+  "Sonstiges": "Diğer",
+  "Was fehlt dir, was stört dich? Jeder Vorschlag wird gelesen.": "Ne eksik, ne rahatsız ediyor? Her öneri okunur.",
+  "Schreib hier deinen Vorschlag …": "Önerini buraya yaz …",
+  "Dein Vorschlag": "Önerin",
+  "In Mail-App öffnen": "E-posta uygulamasında aç",
+  "Text und Adresse kopieren": "Metni ve adresi kopyala",
+  "Deine Mail-App öffnet sich mit dem fertigen Text. Tippe dort auf Senden.": "E-posta uygulaman hazır metinle açılır. Orada Gönder’e dokun.",
+  "Bitte schreib zuerst etwas.": "Lütfen önce bir şey yaz.",
+  "Kopiert": "Kopyalandı",
+  "Kopieren nicht möglich": "Kopyalanamadı"
 };

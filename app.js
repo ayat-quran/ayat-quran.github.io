@@ -700,6 +700,8 @@ function renderMore() {
       <div class="list"><button class="set" data-act="prayer-settings">${I.moon}<div class="grow">${tx('Berechnung')}</div><span class="val">${h(tx(method))} · ${settings.madhab === 'Hanafi' ? 'Hanafi' : tx('Standard')}</span></button></div>
       <div class="section-h">${tx('Offline')}</div>
       <div class="list"><button class="set" data-act="offline">${I.cloud}<div class="grow">${tx('Quran offline speichern')}<div class="small muted" id="off-txt">${tx('Arabisch, Lautschrift und {l} für alle 114 Suren', { l: h(ln) })}</div></div></button></div>
+      ${FEEDBACK_MAIL ? `<div class="section-h">${tx('Deine Meinung')}</div>
+      <div class="list"><button class="set" data-act="feedback"><span style="font-size:20px;width:22px;text-align:center" aria-hidden="true">💡</span><div class="grow">${tx('Verbesserung vorschlagen')}<div class="small muted">${tx('Wünsche, Ideen und Fehler per E-Mail schicken')}</div></div></button></div>` : ''}
       <div class="section-h">${tx('Über die App')}</div>
       <div class="list"><button class="set" data-act="about">${I.info}<div class="grow">${tx('Quellen &amp; Datenschutz')}</div></button></div>
       <p class="hint" style="text-align:center">HikmAya · Version 1<br>${tx('Der Name verbindet Hikma (Weisheit) und Aya (Vers): die Weisheit der Verse des Qurans.')}</p>
@@ -866,7 +868,48 @@ function aboutSheet() {
       <div>${tx('Routen öffnest du selbst in Apple Karten oder Google Maps. Erst dann gehen das Ziel und dein Standort an den jeweiligen Anbieter.')}</div>
       <div>${tx('Die App liegt bei GitHub Pages (GitHub Inc., USA). Beim Aufruf speichert GitHub technisch nötige Daten wie deine IP-Adresse.')}</div>
       <div>${tx('Die Gebetszeiten werden ohne Internet berechnet.')}</div>
+      ${FEEDBACK_MAIL ? `<div>${tx('Vorschläge schickst du selbst mit deiner Mail-App. Wir erhalten dabei deine E-Mail-Adresse und deinen Text und nutzen beides nur, um deinen Vorschlag zu bearbeiten.')}</div>` : ''}
     </div>`);
+}
+
+// ---------- Verbesserungsvorschläge ----------
+// Ohne Server: öffnet die Mail-App mit fertigem Text, gesendet wird erst dort. Leere Adresse = Eintrag ausgeblendet.
+const FEEDBACK_MAIL = 'basen.hanef2@gmail.com';
+// Betreff immer auf Deutsch, damit sich die Mails im Postfach sortieren lassen
+const FEEDBACK_KINDS = [['Idee', '💡'], ['Fehler', '🐞'], ['Übersetzung', '🌍'], ['Sonstiges', '💬']];
+function feedbackSheet() {
+  let kind = 'Idee';
+  openSheet(tx('Verbesserung vorschlagen'), `
+    <p class="small muted" style="margin:0 4px 12px">${tx('Was fehlt dir, was stört dich? Jeder Vorschlag wird gelesen.')}</p>
+    <div class="lang-chips" style="flex-wrap:wrap">${FEEDBACK_KINDS.map(([k, e]) => `<button data-fb-kind="${k}" aria-pressed="${k === kind}" class="${k === kind ? 'on' : ''}">${e} ${tx(k)}</button>`).join('')}</div>
+    <textarea class="fb-text" id="fb-text" rows="6" maxlength="1200" placeholder="${tx('Schreib hier deinen Vorschlag …')}" aria-label="${tx('Dein Vorschlag')}"></textarea>
+    <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-fb-send>${tx('In Mail-App öffnen')}</button>
+    <button class="pill-btn ghost" style="width:100%;justify-content:center;margin-top:8px" data-fb-copy>${tx('Text und Adresse kopieren')}</button>
+    <p class="hint">${tx('Deine Mail-App öffnet sich mit dem fertigen Text. Tippe dort auf Senden.')}</p>`, sheet => {
+    const box = sheet.querySelector('#fb-text');
+    box.value = settings.feedbackDraft || '';
+    // Entwurf behalten, falls man das Fenster aus Versehen schließt
+    box.addEventListener('input', () => { settings.feedbackDraft = box.value; save(); });
+    const filled = () => { if (box.value.trim()) return true; toast(tx('Bitte schreib zuerst etwas.')); box.focus(); return false; };
+    const subject = () => `HikmAya: ${kind}`;
+    // Bei Fehlern hilft das Gerät bei der Suche; der Zusatz steht sichtbar in der Mail und lässt sich löschen
+    const text = () => box.value.trim() + `\n\n--\nApp-Sprache: ${LG.lang()}` + (kind === 'Fehler' ? `\nGerät: ${navigator.userAgent}` : '');
+    sheet.addEventListener('click', async e => {
+      const k = e.target.closest('[data-fb-kind]');
+      if (k) {
+        kind = k.dataset.fbKind;
+        for (const x of sheet.querySelectorAll('[data-fb-kind]')) { x.classList.toggle('on', x === k); x.setAttribute('aria-pressed', x === k); }
+      } else if (e.target.closest('[data-fb-send]')) {
+        if (!filled()) return;
+        // Der Text steht noch im Fenster; beim nächsten Öffnen ist es wieder leer
+        delete settings.feedbackDraft; save();
+        Object.assign(document.createElement('a'), { href: `mailto:${FEEDBACK_MAIL}?subject=${encodeURIComponent(subject())}&body=${encodeURIComponent(text().replace(/\n/g, '\r\n'))}` }).click();
+      } else if (e.target.closest('[data-fb-copy]')) {
+        if (!filled()) return;
+        try { await navigator.clipboard.writeText(`${FEEDBACK_MAIL}\n${subject()}\n\n${text()}`); toast(tx('Kopiert')); } catch { toast(tx('Kopieren nicht möglich')); }
+      }
+    });
+  });
 }
 
 // ---------- Rückblick ----------
@@ -1046,6 +1089,7 @@ document.addEventListener('click', async e => {
     case 'compass': return startCompass();
     case 'offline': return offlineDownload(b);
     case 'about': return aboutSheet();
+    case 'feedback': return feedbackSheet();
     case 'share-app': return shareApp();
     case 'all-marks': return openSheet(tx('Lesezeichen'), `<div class="list">${settings.bookmarks.map(m => `<button class="row" data-go="#/s/${m.s}/${m.v}"><div class="grow"><div class="name">${h(Q.surah(m.s).name)} ${m.s}:${m.v}</div><div class="small muted">${h(Q.surah(m.s).de)}</div></div><span class="chev">${I.right}</span></button>`).join('')}</div>`);
   }

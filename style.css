@@ -444,3 +444,7 @@ html:has(body.mushaf-on), body.mushaf-on, .m-wrap, #m-pages { overflow-anchor: n
 :root[data-mode="dark"] { --tj-n: #4cd07d; --tj-q: #6aa8ff; --tj-m4: #ff9a4a; --tj-m6: #ff5a6e; --tj-s: #7d8492; }
 .tj-n { color: var(--tj-n); } .tj-q { color: var(--tj-q); } .tj-m4 { color: var(--tj-m4); } .tj-m6 { color: var(--tj-m6); } .tj-s { color: var(--tj-s); }
 .tj-bg-n { background: var(--tj-n); } .tj-bg-q { background: var(--tj-q); } .tj-bg-m4 { background: var(--tj-m4); } .tj-bg-m6 { background: var(--tj-m6); } .tj-bg-s { background: var(--tj-s); }
+
+/* Verbesserungsvorschläge: 17px, sonst zoomt das iPhone beim Tippen hinein */
+.fb-text { width: 100%; box-sizing: border-box; margin-top: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 17px; resize: vertical; }
+.fb-text:focus { outline: 2px solid var(--accent); outline-offset: 1px; }

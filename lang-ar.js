@@ -427,5 +427,21 @@ export default {
   "Die Seite konnte nicht geladen werden.": "تعذر تحميل الصفحة.",
   "Seite {p} gemerkt": "تم حفظ الصفحة {p}",
   "Ganzkörperwaschung (Ghusl)": "الغسل",
-  "Schritt für Schritt in 3D · 9 Sprachen": "خطوة بخطوة ثلاثي الأبعاد · 9 لغات"
+  "Schritt für Schritt in 3D · 9 Sprachen": "خطوة بخطوة ثلاثي الأبعاد · 9 لغات",
+  "Deine Meinung": "رأيك",
+  "Verbesserung vorschlagen": "اقترح تحسينًا",
+  "Wünsche, Ideen und Fehler per E-Mail schicken": "أرسل الرغبات والأفكار والأخطاء بالبريد الإلكتروني",
+  "Vorschläge schickst du selbst mit deiner Mail-App. Wir erhalten dabei deine E-Mail-Adresse und deinen Text und nutzen beides nur, um deinen Vorschlag zu bearbeiten.": "ترسل الاقتراحات بنفسك من تطبيق البريد لديك. يصلنا حينها عنوان بريدك ونص رسالتك، ولا نستخدمهما إلا لمعالجة اقتراحك.",
+  "Idee": "فكرة",
+  "Fehler": "خطأ",
+  "Sonstiges": "أخرى",
+  "Was fehlt dir, was stört dich? Jeder Vorschlag wird gelesen.": "ما الذي ينقصك وما الذي يزعجك؟ نقرأ كل اقتراح.",
+  "Schreib hier deinen Vorschlag …": "اكتب اقتراحك هنا …",
+  "Dein Vorschlag": "اقتراحك",
+  "In Mail-App öffnen": "افتح في تطبيق البريد",
+  "Text und Adresse kopieren": "انسخ النص والعنوان",
+  "Deine Mail-App öffnet sich mit dem fertigen Text. Tippe dort auf Senden.": "يفتح تطبيق البريد والنص جاهز فيه. اضغط هناك على إرسال.",
+  "Bitte schreib zuerst etwas.": "اكتب شيئًا أولًا من فضلك.",
+  "Kopiert": "تم النسخ",
+  "Kopieren nicht möglich": "تعذر النسخ"
 };
