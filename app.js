@@ -355,22 +355,23 @@ async function fillDaily() {
   }
 }
 
-// Vers als Bildkarte: Vorschau, Farbe wählen, teilen
-async function cardSheet(s, v) {
+// Bildkarte: Vorschau, Farbe wählen, teilen. to = letzter Vers, item = fertiger Text (Dua, Name, Hadith), text = Teilen als Text
+async function cardSheet(s, v, { to = v, item = null, text = null } = {}) {
   let theme = CD.THEMES.some(t => t.id === settings.cardTheme) ? settings.cardTheme : 'gold';
-  openSheet(tx('Vers als Bild'), `
+  openSheet(item ? tx('Als Bild teilen') : tx('Vers als Bild'), `
     <div class="card-prev"><div class="loading">${tx('Bild wird erstellt …')}</div></div>
     <div class="theme-row">${CD.THEMES.map(t => `<button class="theme-dot ${t.id === theme ? 'on' : ''}" data-theme="${t.id}" style="background:linear-gradient(135deg,${t.bg[0]},${t.bg[1]})" aria-label="${tx('Farbe {c}', { c: h(tx(t.name)) })}"><span style="background:${t.ar}"></span></button>`).join('')}</div>
     <button class="pill-btn" style="width:100%;justify-content:center;margin-top:12px" data-card-share>${tx('Teilen')}</button>
-    <p class="hint">${LG.isRtl() ? tx('Das Bild zeigt den arabischen Vers. Es passt genau in einen WhatsApp- oder Instagram-Status.') : tx('Das Bild zeigt den arabischen Vers mit Übersetzung in deiner App-Sprache. Es passt genau in einen WhatsApp- oder Instagram-Status.')}</p>`, async sheet => {
+    ${text ? `<button class="pill-btn ghost" style="width:100%;justify-content:center;margin-top:8px" data-card-text>${tx('Als Text')}</button>` : ''}
+    <p class="hint">${item ? tx('Das Bild passt genau in einen WhatsApp- oder Instagram-Status.') : LG.isRtl() ? tx('Das Bild zeigt den arabischen Vers. Es passt genau in einen WhatsApp- oder Instagram-Status.') : tx('Das Bild zeigt den arabischen Vers mit Übersetzung in deiner App-Sprache. Es passt genau in einen WhatsApp- oder Instagram-Status.')}</p>`, async sheet => {
     let canvas = null;
     const prev = sheet.querySelector('.card-prev');
     const paint = async () => {
       prev.classList.add('busy');
       try {
-        canvas = await CD.draw(s, v, theme);
+        canvas = item ? await CD.drawItem(item, theme) : await CD.draw(s, v, theme, to);
         if (!sheet.isConnected) return;
-        prev.innerHTML = `<img alt="${tx('Vorschau der Vers-Karte {r}', { r: `${s}:${v}` })}" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
+        prev.innerHTML = `<img alt="${item ? h(item.title || item.ref) : tx('Vorschau der Vers-Karte {r}', { r: `${s}:${v}` })}" src="${canvas.toDataURL('image/jpeg', 0.85)}">`;
       } catch {
         prev.innerHTML = `<div class="small muted">${tx('Offline – das Bild braucht den Vers einmal aus dem Internet.')}</div>`;
       }
@@ -385,6 +386,7 @@ async function cardSheet(s, v) {
         sheet.querySelectorAll('.theme-dot').forEach(b => b.classList.toggle('on', b === t));
         return paint();
       }
+      if (text && e.target.closest('[data-card-text]')) return text();
       if (e.target.closest('[data-card-share]') && canvas) {
         const r = await CD.share(canvas, s, v);
         if (r === 'downloaded') toast(tx('Bild gespeichert'));

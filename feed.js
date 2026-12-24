@@ -133,15 +133,18 @@ export function render(app, ui) {
     const line = (tag, src, more = '') => `<b>${h(tag)}</b><div>${h(src)}</div>${more}`;
     if (kind === 'n') {
       const x = NAMES[n];
+      card.fdItem = { big: 190, ref: `\u2068${tx('Die 99 Namen Allahs')}\u2069 · \u2066${n + 1} / 99\u2069` };
       return body(card, { ar: x[0], title: '', la: L === 'ar' ? '' : x[1], tl: L === 'ar' ? '' : x[COL[L]], info: line(tx('Die 99 Namen Allahs'), `${n + 1} / 99`) });
     }
     if (kind === 'h') {
       const x = HADITHS[n];
+      card.fdItem = { ref: x.src };
       return body(card, { ar: x.ar, la: L === 'ar' ? '' : x.la, tl: L === 'ar' ? '' : tx(x.m), info: line(tx('Hadith'), x.src) });
     }
     if (kind === 'd') {
       const d = DUAS[n];
-      const ar = (d.q && await AD.duaVerses?.(d).catch(() => null)) || d.ar;
+      const qv = d.q && await AD.duaVerses?.(d).catch(() => null), ar = qv || d.ar;
+      card.fdItem = { title: d.t[L] || d.t.en, ref: d.src + (d.n ? ` · ${d.n}×` : ''), tanzil: !!qv };
       return body(card, { ar, title: d.t[L] || d.t.en, la: L === 'ar' ? '' : d.la, tl: L === 'ar' ? '' : d.m[L] || d.m.en,
         info: line(tx('Dua') + (d.n ? ` · ${d.n}×` : ''), d.src) });
     }
@@ -336,6 +339,14 @@ export function render(app, ui) {
     box.focus({ preventScroll: true });
   }
 
+  // Alles lässt sich als Bild teilen; der Text kommt so aufs Bild, wie er auf der Karte steht
+  function shareCard(card) {
+    const r = parse(card), text = () => shareText(card), t = s => card.querySelector(s)?.textContent.trim() || '';
+    if (r) return cardSheet(r.s, r.from, { to: r.to, text });
+    if (!card.fdItem) return;
+    const [k, n] = card.dataset.id.split(':');
+    cardSheet({ d: 'dua', n: 'name', h: 'hadith' }[k], +n + 1, { text, item: { ...card.fdItem, ar: t('.fd-ar').replace(/ ﴿/g, '\u00a0﴿'), la: t('.fd-la'), tr: t('.fd-tl') } });
+  }
   async function shareText(card) {
     const t = s => card.querySelector(s)?.innerText.trim();
     const text = [t('h2'), t('.fd-ar'), t('.fd-la'), t('.fd-tl'), '— ' + (t('.fd-info b') + ', ' + t('.fd-info div')), 'HikmAya'].filter(Boolean).join('\n\n');
@@ -376,7 +387,7 @@ export function render(app, ui) {
     switch (b.dataset.f) {
       case 'save': return toggleSave(card);
       case 'play': return toggleSound(true);
-      case 'share': return r ? cardSheet(r.s, r.from) : shareText(card);
+      case 'share': return shareCard(card);
       case 'open': return go(r ? `#/s/${r.s}/${r.from}` : id[0] === 'd' ? '#/duas' : '#/names');
       case 'note': return openSheet(tx('Fußnote'), `<p style="white-space:pre-line">${h(card.fdNote)}</p>`);
       case 'end': return go('#/read');

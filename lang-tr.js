@@ -58,6 +58,7 @@ export default {
   "Als Bild teilen": "Görsel olarak paylaş",
   "Als Nächstes: {s}, Vers {v}": "Sıradaki: {s}, {v}. ayet",
   "Als Text": "Metin olarak",
+  "Das Bild passt genau in einen WhatsApp- oder Instagram-Status.": "Görsel, WhatsApp veya Instagram durumuna tam sığar.",
   "An deine Moschee anpassen": "Camine göre ayarla",
   "Andere Momente": "Diğer anlar",
   "Anhören": "Dinle",

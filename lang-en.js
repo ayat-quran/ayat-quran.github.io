@@ -58,6 +58,7 @@ export default {
   "Als Bild teilen": "Share as image",
   "Als Nächstes: {s}, Vers {v}": "Next: {s}, verse {v}",
   "Als Text": "As text",
+  "Das Bild passt genau in einen WhatsApp- oder Instagram-Status.": "The image fits a WhatsApp or Instagram status exactly.",
   "An deine Moschee anpassen": "Match your mosque",
   "Andere Momente": "Other moments",
   "Anhören": "Listen",

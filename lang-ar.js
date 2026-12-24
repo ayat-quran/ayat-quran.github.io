@@ -58,6 +58,7 @@ export default {
   "Als Bild teilen": "شارك كصورة",
   "Als Nächstes: {s}, Vers {v}": "التالي: {s}، الآية {v}",
   "Als Text": "كنص",
+  "Das Bild passt genau in einen WhatsApp- oder Instagram-Status.": "الصورة مناسبة تمامًا لحالة واتساب أو إنستغرام.",
   "An deine Moschee anpassen": "طابق مسجدك",
   "Andere Momente": "لحظات أخرى",
   "Anhören": "استمع",

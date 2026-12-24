@@ -74,19 +74,30 @@ function lines(ctx, text, maxW) {
   return out;
 }
 
-// Zeichnet die Karte und gibt das Canvas zurück
-export async function draw(s, v, themeId = 'gold') {
-  const th = THEMES.find(t => t.id === themeId) || THEMES[0];
+// Vers-Karte (bei to > v mehrere Verse zusammen); gibt das Canvas zurück
+export async function draw(s, v, themeId = 'gold', to = v) {
   // Übersetzung in der Sprache der App (auf Arabisch reicht der Originaltext)
   const ed = isRtl() ? null : shareEdition(Q.editionInfo);
   const info = ed ? Q.editionInfo(ed) : null;
   const [ar, tl, trs] = await Promise.all([Q.chapter(Q.ARABIC, s), Q.chapter(Q.TRANSLIT, s), info ? Q.chapter(ed, s).catch(() => null) : null]);
   // nur die Fußnoten-Verweise wie [2011] fallen weg (die Fußnoten selbst stehen nicht auf dem Bild); der Text bleibt wortgleich
-  const trFull = trs ? trs[v - 1].replace(/\[\d+\]/g, '').replace(/ {2,}/g, ' ').trim() : '';
-  let tr = trFull;
-  const trRtl = info?.d === 'rtl';
-  const su = Q.surah(s);
-  await Promise.all([document.fonts.load('80px "Amiri Quran"', ar[v - 1]), document.fonts.load('80px "Amiri Quran"', su.ar)]).catch(() => {});
+  const vs = Array.from({ length: to - v + 1 }, (_, i) => v + i), su = Q.surah(s);
+  return drawItem({
+    ar: vs.map(n => `${ar[n - 1]}\u00a0﴿${Q.arNum(n)}﴾`).join(' '),
+    la: vs.map(n => tl[n - 1]).join(' '),
+    tr: trs ? vs.map(n => trs[n - 1]).join(' ').replace(/\[\d+\]/g, '').replace(/ {2,}/g, ' ').trim() : '',
+    trRtl: info?.d === 'rtl',
+    ref: `${su.name} · ${s}:${v}${to > v ? '–' + to : ''}`, refAr: su.ar, tanzil: true, keepLa: false,
+    // Quellenangabe der Übersetzung (Pflicht bei QuranEnc: Übersetzer, Quelle, Version)
+    credit: info ? tx('Übersetzung: {a} · QuranEnc.com, Version {v}', { a: info.a, v: info.v }) : ''
+  }, themeId);
+}
+
+// Zeichnet eine Karte aus fertigem Text: Vers, Dua, Name Allahs oder Hadith.
+// title = Überschrift, big = Schriftgröße des Arabischen, ref = Quelle, tanzil = Quellenangabe für Quran-Text nötig
+export async function drawItem({ title = '', ar, la = '', tr = '', trRtl = false, ref, refAr = '', big = 88, tanzil = false, credit = '', keepLa = true }, themeId = 'gold') {
+  const th = THEMES.find(t => t.id === themeId) || THEMES[0];
+  await Promise.all([document.fonts.load('80px "Amiri Quran"', ar), document.fonts.load('80px "Amiri Quran"', refAr || ar)]).catch(() => {});
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const ctx = c.getContext('2d');
@@ -106,27 +117,36 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.textBaseline = 'middle';
 
   // Lautschrift nur auf Nicht-Arabisch und nur, solange genug Platz bleibt
-  let useLa = !isRtl();
+  let useLa = !!la && !isRtl();
   let trSize = 40;
-  let size = 88, arLines, arLH, laLines = [], laLH = 58, trLines = [], trLH, block;
+  let size = big, arLines, arLH, laLines = [], laLH = 58, trLines = [], trLH, titLines = [], refLines = [], block;
   const layout = () => {
+    ctx.direction = isRtl() ? 'rtl' : 'ltr';
+    ctx.font = `700 46px ${LATIN}`;
+    titLines = title ? lines(ctx, title, maxW - 20) : [];
     ctx.direction = 'ltr';
+    ctx.font = `600 38px ${LATIN}`;
+    refLines = lines(ctx, ref, maxW);
     ctx.font = `italic 38px ${LATIN}`;
-    laLines = useLa ? lines(ctx, tl[v - 1], maxW - 20) : [];
+    laLines = useLa ? lines(ctx, la, maxW - 20) : [];
     ctx.direction = trRtl ? 'rtl' : 'ltr';
     ctx.font = `500 ${trSize}px ${LATIN}`;
     trLines = tr ? lines(ctx, tr, maxW - 10) : [];
     trLH = Math.round(trSize * 1.4);
     ctx.direction = 'rtl';
     ctx.font = `${size}px "Amiri Quran"`;
-    arLines = lines(ctx, `${ar[v - 1]}\u00a0﴿${Q.arNum(v)}﴾`, maxW);
+    arLines = lines(ctx, ar, maxW);
     arLH = size * 1.95;
     const gap = 70;
-    block = arLines.length * arLH + (trLines.length ? gap + trLines.length * trLH : 0) + (laLines.length ? (trLines.length ? 30 : gap) + laLines.length * laLH : 0) + 60 + 110;
+    block = arLines.length * arLH + (trLines.length ? gap + trLines.length * trLH : 0) + (laLines.length ? (trLines.length ? 30 : gap) + laLines.length * laLH : 0) + 60 + 110 - (refAr ? 0 : 66)
+      + (refLines.length - 1) * 50 + (titLines.length ? titLines.length * 60 + 30 : 0);
   };
   for (;;) {
     layout();
     if ((arLines.length <= 6 || size <= 56) && block <= room) break;
+    // Duas und Namen: Lautschrift möglichst behalten, zuerst die Schrift etwas verkleinern
+    if (useLa && keepLa && (size > 62 || trSize > 34)) { if (size > 62) size -= 2; else trSize -= 2; continue; }
+    if (keepLa && useLa) { useLa = false; size = Math.min(big, 88); trSize = 40; continue; }
     // zu lang: erst die Lautschrift weglassen, dann Arabisch und Übersetzung kleiner
     if (useLa && (tr || size <= 60)) { useLa = false; continue; }
     if (size > 44) { size -= 2; continue; }
@@ -137,6 +157,14 @@ export async function draw(s, v, themeId = 'gold') {
     break;
   }
   let y = top + Math.max(0, (room - block) / 2 + 60 * Math.min(1, (room - block) / 400));
+
+  if (titLines.length) {
+    ctx.direction = isRtl() ? 'rtl' : 'ltr';
+    ctx.font = `700 46px ${LATIN}`;
+    ctx.fillStyle = C.title;
+    for (const l of titLines) { ctx.fillText(l, W / 2, y + 30); y += 60; }
+    y += 30;
+  }
 
   ctx.direction = 'rtl';
   ctx.font = `${size}px "Amiri Quran"`;
@@ -152,7 +180,7 @@ export async function draw(s, v, themeId = 'gold') {
     y += 35;
   }
 
-  // Übersetzung, Wort für Wort wie bei QuranEnc
+  // Übersetzung, bei Versen Wort für Wort wie bei QuranEnc
   ctx.direction = trRtl ? 'rtl' : 'ltr';
   ctx.font = `500 ${trSize}px ${LATIN}`;
   ctx.fillStyle = C.text;
@@ -166,16 +194,19 @@ export async function draw(s, v, themeId = 'gold') {
   for (const l of laLines) { ctx.fillText(l, W / 2, y + laLH / 2); y += laLH; }
   ctx.globalAlpha = 1;
 
-  // Stelle im Quran
+  // Stelle im Quran oder Quelle
   y += 60;
   ctx.direction = 'ltr';
   ctx.font = `600 38px ${LATIN}`;
   ctx.fillStyle = C.title;
-  ctx.fillText(`${su.name} · ${s}:${v}`, W / 2, y);
-  ctx.direction = 'rtl';
-  ctx.font = `46px "Amiri Quran"`;
-  ctx.fillStyle = C.accent;
-  ctx.fillText(su.ar, W / 2, y + 66);
+  refLines.forEach((l, i) => ctx.fillText(l, W / 2, y + i * 50));
+  y += (refLines.length - 1) * 50;
+  if (refAr) {
+    ctx.direction = 'rtl';
+    ctx.font = `46px "Amiri Quran"`;
+    ctx.fillStyle = C.accent;
+    ctx.fillText(refAr, W / 2, y + 66);
+  }
 
   // Fußzeile unter dem Bogen: App und Herkunft des Textes (Tanzil verlangt die Quellenangabe)
   ctx.direction = 'ltr';
@@ -187,17 +218,15 @@ export async function draw(s, v, themeId = 'gold') {
   ctx.fillText('ayat-quran.github.io', W / 2, A.bottom + 145);
   ctx.font = `24px ${LATIN}`;
   ctx.direction = isRtl() ? 'rtl' : 'ltr';
-  ctx.fillText(tx('Arabischer Text: tanzil.net'), W / 2, A.bottom + 190);
-  // Quellenangabe der Übersetzung (Pflicht bei QuranEnc: Übersetzer, Quelle, Version)
-  if (trLines.length) {
+  if (tanzil) ctx.fillText(tx('Arabischer Text: tanzil.net'), W / 2, A.bottom + 190);
+  if (trLines.length && credit) {
     ctx.font = `22px ${LATIN}`;
-    const credit = tx('Übersetzung: {a} · QuranEnc.com, Version {v}', { a: info.a, v: info.v });
     const cl = lines(ctx, credit, W - 160);
     cl.forEach((l, i) => ctx.fillText(l, W / 2, A.bottom + 228 + i * 30));
   }
   ctx.direction = 'ltr';
   ctx.globalAlpha = 1;
-  c.fit = { size, trSize, la: laLines.length > 0, block, room };
+  c.fit = { size, trSize, la: laLines.length > 0, tr: trLines.length > 0, block, room };
   return c;
 }
 
