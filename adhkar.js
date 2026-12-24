@@ -18,7 +18,7 @@ const head = (title, sub) => `
   </header>`;
 
 // Eigene Aufnahmen (Computerstimme). Bei Duas gibt es den Knopf nur für die Nummern in DUA_OK, deren Aufnahme geprüft ist.
-const DUA_OK = [];
+const DUA_OK = [0, 1, 2, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 19, 21, 22, 24, 25, 26];
 export const nameClip = i => `audio/names/${i}.mp3`;
 export const duaClip = i => (DUA_OK.includes(i) ? `audio/duas/${i}.mp3` : '');
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
