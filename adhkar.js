@@ -17,8 +17,10 @@ const head = (title, sub) => `
     <span style="width:40px"></span>
   </header>`;
 
-// Erst einschalten, wenn alle 99 Aufnahmen in audio/names/ liegen und angehört sind
-const NAMES_AUDIO = false;
+// Eigene Aufnahmen (Computerstimme). Bei Duas gibt es den Knopf nur für die Nummern in DUA_OK, deren Aufnahme geprüft ist.
+const DUA_OK = [];
+export const nameClip = i => `audio/names/${i}.mp3`;
+export const duaClip = i => (DUA_OK.includes(i) ? `audio/duas/${i}.mp3` : '');
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
 const STOP = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2.5"/></svg>';
 
@@ -40,11 +42,11 @@ export function renderNames(app) {
             ${L === 'ar' ? '' : `<b>${h(n[1])}</b><span>${h(n[COL[L]])}</span>`}
           </div>
           <div class="name-ar" lang="ar">${n[0]}</div>
-          ${!NAMES_AUDIO ? '' : `<button class="v-act name-play" data-name="${i}" aria-label="${h(tx('Anhören'))}: ${h(L === 'ar' ? n[0] : n[1])}">${PLAY}</button>`}
+          <button class="v-act name-play" data-name="${i}" aria-label="${h(tx('Anhören'))}: ${h(L === 'ar' ? n[0] : n[1])}">${PLAY}</button>
         </div>`).join('')}</div>
       <p class="hint names-empty" hidden>${tx('Kein Treffer')}</p>
       <p class="hint">${tx('Die Liste folgt der bekannten Überlieferung bei at-Tirmidhi (3507). Gelehrte nennen zum Teil andere Namen; die kurzen Bedeutungen sind nur eine Annäherung.')}</p>
-      ${NAMES_AUDIO ? `<p class="hint">${tx('Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.')}</p>` : ''}
+      <p class="hint">${tx('Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.')}</p>
     </main>`;
   const input = app.querySelector('.names-search'), rows = [...app.querySelectorAll('.name-row')], empty = app.querySelector('.names-empty');
   input.addEventListener('input', () => {
@@ -54,7 +56,6 @@ export function renderNames(app) {
     empty.hidden = any;
   });
 
-  if (!NAMES_AUDIO) return;
   // Aufnahmen der Namen: eine kleine Datei je Name, immer nur eine zur gleichen Zeit
   const el = new Audio();
   let on = null;
@@ -67,7 +68,7 @@ export function renderNames(app) {
     if (on === b) { el.pause(); return mark(null); }
     if (A.state.playing) A.toggle();
     mark(b);
-    el.src = `audio/names/${b.dataset.name}.mp3`;
+    el.src = nameClip(+b.dataset.name);
     el.play().catch(e => {
       if (e.name === 'AbortError' || on !== b) return; // schon der nächste Name angetippt
       mark(null);

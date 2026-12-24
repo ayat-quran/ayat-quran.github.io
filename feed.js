@@ -21,8 +21,6 @@ const SEEN_MAX = 150;
 // Umriss des Bogens wie auf dem Vers-Bild (gleiche Kurve wie arch() in card.js); die Seiten wachsen mit der Karte
 const ARCH = '<div class="fd-arch" aria-hidden="true"><svg viewBox="0 0 860 430" preserveAspectRatio="none"><path d="M0 430C0 241.5 240.8 135.5 430 0 619.2 135.5 860 241.5 860 430"/></svg><svg viewBox="0 0 860 100" preserveAspectRatio="none"><path d="M0 0V100H860V0"/></svg></div>';
 
-const SPK = on => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>${on ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg>`;
-
 const HEART = on => `<svg viewBox="0 0 24 24" fill="${on ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 20.3S3.5 15.4 3.5 9.3A4.6 4.6 0 0 1 12 6.9a4.6 4.6 0 0 1 8.5 2.4c0 6.1-8.5 11-8.5 11z"/></svg>`;
 
 const HADITHS = [
@@ -42,6 +40,16 @@ const POOL = {
 };
 const MIX = ['v', 'd', 'v', 'n', 'v', 'v', 'd', 'v', 'n', 'v'];
 
+// Was es zu einer Karte zu hören gibt: Verse und Duas aus dem Quran vom Rezitator, Namen und andere Duas als eigene Aufnahme
+function audioOf(id) {
+  const [k, n] = [id[0], +id.slice(2)];
+  if (k === 'v') return parseRef(id.slice(2));
+  if (k === 'n') return AD.nameClip?.(n) || null;
+  if (k !== 'd') return null;
+  const q = DUAS[n].q;
+  return q ? { s: q[0], from: q[1], to: q[2] } : AD.duaClip?.(n) || null;
+}
+
 const valid = id => (id[0] === 'v' ? VERSES.includes(id) : !!POOL[id[0]]?.includes(id));
 const saved = () => (settings.feedSaved ||= []);
 
@@ -55,7 +63,7 @@ function pick(kind, taken) {
 }
 
 // Bleibt beim Wechsel in den Leser und zurück erhalten
-const mem = { loop: null, all: { ids: [], at: 0 }, saved: { ids: [], at: 0 }, tab: 'all' };
+const mem = { all: { ids: [], at: 0 }, saved: { ids: [], at: 0 }, tab: 'all' };
 
 export function render(app, ui) {
   const { I, openSheet, toast, cardSheet, go } = ui;
@@ -69,7 +77,7 @@ export function render(app, ui) {
     <div class="fd-top">
       <button class="fd-back" data-act="back" aria-label="${tx('Zurück')}">${I.back}</button>
       <div class="fd-tabs"><button data-ftab="all">${tx('Für dich')}</button><button data-ftab="saved">${tx('Gemerkt')}</button></div>
-      <button class="fd-snd" data-act="fd-sound"></button>
+      <button class="fd-snd" aria-label="${tx('Rezitator')}">${I.head}</button>
     </div>
     <main class="fd" tabindex="0" aria-label="${tx('Impulse')}"></main>`;
   const box = app.querySelector('.fd');
@@ -96,7 +104,7 @@ export function render(app, ui) {
         <div class="fd-info"></div>
         <div class="fd-rail">
           ${b('save', HEART(on), tx('Merken'), on ? 'on' : '')}
-          ${kind === 'v' ? b('play', I.play, tx('Anhören')) : ''}
+          ${audioOf(id) ? b('play', I.play, tx('Anhören')) : ''}
           ${b('share', I.share, tx('Teilen'))}
           ${kind === 'h' ? '' : b('open', I.book, kind === 'v' ? tx('Lesen') : tx('Alle'))}
         </div>
@@ -130,11 +138,11 @@ export function render(app, ui) {
     const id = card.dataset.id;
     if (id === 'pause') return fit(card);
     const [kind, ...rest] = id.split(':'), n = +rest[0];
-    const line = (tag, src, more = '') => `<b>${h(tag)}</b><div>${h(src)}</div>${more}`;
+    const rec = '<div class="fd-rec" hidden></div>', line = (tag, src, more = '') => `<b>${h(tag)}</b><div>${h(src)}</div>${more}`;
     if (kind === 'n') {
       const x = NAMES[n];
       card.fdItem = { big: 190, ref: `\u2068${tx('Die 99 Namen Allahs')}\u2069 · \u2066${n + 1} / 99\u2069` };
-      return body(card, { ar: x[0], title: '', la: L === 'ar' ? '' : x[1], tl: L === 'ar' ? '' : x[COL[L]], info: line(tx('Die 99 Namen Allahs'), `${n + 1} / 99`) });
+      return body(card, { ar: x[0], title: '', la: L === 'ar' ? '' : x[1], tl: L === 'ar' ? '' : x[COL[L]], info: line(tx('Die 99 Namen Allahs'), `${n + 1} / 99`, rec) });
     }
     if (kind === 'h') {
       const x = HADITHS[n];
@@ -146,7 +154,7 @@ export function render(app, ui) {
       const qv = d.q && await AD.duaVerses?.(d).catch(() => null), ar = qv || d.ar;
       card.fdItem = { title: d.t[L] || d.t.en, ref: d.src + (d.n ? ` · ${d.n}×` : ''), tanzil: !!qv };
       return body(card, { ar, title: d.t[L] || d.t.en, la: L === 'ar' ? '' : d.la, tl: L === 'ar' ? '' : d.m[L] || d.m.en,
-        info: line(tx('Dua') + (d.n ? ` · ${d.n}×` : ''), d.src) });
+        info: line(tx('Dua') + (d.n ? ` · ${d.n}×` : ''), d.src, rec) });
     }
     const r = parseRef(rest.join(':')), vs = Array.from({ length: r.to - r.from + 1 }, (_, i) => r.from + i);
     const ed = settings.showTrans ? Q.editionInfo(settings.edition) : null;
@@ -155,7 +163,7 @@ export function render(app, ui) {
     const show = (tr, notes) => body(card, {
       ar: vs.map(v => `${h(ar[v - 1])} <span class="v-end">﴿${Q.arNum(v)}﴾</span>`).join(' '),
       la: la && vs.map(v => la[v - 1]).join(' '), tl: tr && vs.map(v => tr[v - 1]).join(' '), dir: ed?.d === 'rtl' ? 'rtl' : 'ltr',
-      info: line(tx('Quran'), src, `<div class="fd-rec" hidden></div>${tr ? `<div class="fd-ed">${tx('Übersetzung: {a}, Quelle: QuranEnc.com', { a: h(ed.a) })}</div>` : ''}${notes ? `<button class="fd-note" data-f="note">${tx('Fußnote')}</button>` : ''}`)
+      info: line(tx('Quran'), src, `${rec}${tr ? `<div class="fd-ed">${tx('Übersetzung: {a}, Quelle: QuranEnc.com', { a: h(ed.a) })}</div>` : ''}${notes ? `<button class="fd-note" data-f="note">${tx('Fußnote')}</button>` : ''}`)
     });
     show(null);
     if (!ed) return;
@@ -209,12 +217,17 @@ export function render(app, ui) {
 
   const parse = c => (c?.dataset.id[0] === 'v' ? parseRef(c.dataset.id.slice(2)) : null);
   function play(c) {
-    const r = parse(c);
-    if (!r) return;
+    const a = audioOf(c.dataset.id);
+    if (!a) return;
     mine = true;
-    A.playRange(r.s, r.from, r.to);
+    if (typeof a === 'string') A.playClip?.(a, c.querySelector('h2, .fd-la')?.textContent || tx('Die 99 Namen Allahs'));
+    else A.playRange(a.s, a.from, a.to);
   }
-  const isMine = c => { const r = parse(c); return !!(mine && !looping() && r && A.state.s === r.s && A.state.v >= r.from && A.state.v <= r.to); };
+  const isMine = c => {
+    const a = mine && c && audioOf(c.dataset.id);
+    if (!a) return false;
+    return typeof a === 'string' ? A.state.clip === a : A.state.s === a.s && A.state.v >= a.from && A.state.v <= a.to;
+  };
   function paintPlay() {
     if (!cur) return;
     const on = isMine(cur) && (A.state.playing || A.state.loading);
@@ -226,68 +239,30 @@ export function render(app, ui) {
     }
     cur.classList.toggle('playing', on);
     const rec = cur.querySelector('.fd-rec');
-    if (rec) { rec.hidden = !on; rec.textContent = `♪ ${A.reciterName()}`; }
+    if (rec) { rec.hidden = !on; rec.textContent = `♪ ${A.state.clip ? tx('Computerstimme') : A.reciterName()}`; }
   }
-  // Dauerschleife: eine Sure läuft beim Wischen weiter. Hört man dazwischen einen einzelnen Vers, geht sie danach weiter.
-  const loopOn = () => settings.feedLoop !== false;
-  const loopSura = () => (settings.feedSura >= 1 && settings.feedSura <= 114 ? settings.feedSura : 55);
-  const looping = () => mine && A.state.cont === 'loop' && !!A.state.s;
-  function startLoop() {
-    mine = true; sound = false;
-    const s = loopSura(), at = mem.loop?.s === s ? mem.loop.v : 1;
-    A.play(s, at, 'loop');
-  }
-  function paintSnd() {
-    const b = app.querySelector('.fd-snd'), on = loopOn(), run = looping() && (A.state.playing || A.state.loading);
-    b.classList.toggle('on', run);
-    if (b.dataset.st !== String(on && (run || !looping()))) { b.dataset.st = String(on && (run || !looping())); b.innerHTML = SPK(b.dataset.st === 'true'); }
-    b.setAttribute('aria-label', tx('Ton'));
-  }
-  function soundSheet() {
-    const su = Q.surahs(), rows = () => Q.RECITERS.map(([id, n]) => `<button class="check-row" data-voice="${h(id)}"><span class="tick">${settings.reciter === id ? '✓' : ''}</span><div class="grow">${h(n)}</div></button>`).join('');
-    openSheet(tx('Ton'), `
-      <div class="list">
-        <label class="set"><span class="grow">${tx('Quran läuft beim Wischen')}</span><input type="checkbox" class="switch" data-loop ${loopOn() ? 'checked' : ''}></label>
-        <label class="set"><span class="grow">${tx('Sure')}</span><select class="plain" data-sura>${su.map((x, i) => `<option value="${i + 1}" ${loopSura() === i + 1 ? 'selected' : ''}>${i + 1}. ${h(x.name)}</option>`).join('')}</select></label>
-      </div>
-      <p class="hint">${tx('Die Sure läuft in Dauerschleife. Tippe auf eine Karte, um sie kurz anzuhalten.')}</p>
-      <h3>${tx('Rezitator')}</h3>
-      <div class="list fd-voices">${rows()}</div>
+  function voiceSheet() {
+    openSheet(tx('Rezitator'), `
+      <div class="list fd-voices">${Q.RECITERS.map(([id, n]) => `<button class="check-row" data-voice="${h(id)}"><span class="tick">${settings.reciter === id ? '✓' : ''}</span><div class="grow">${h(n)}</div></button>`).join('')}</div>
       <p class="hint">${tx('Gilt für die ganze App.')}</p>`, sheet => {
-      sheet.addEventListener('change', e => {
-        if (e.target.matches('[data-loop]')) {
-          settings.feedLoop = e.target.checked; save();
-          if (loopOn()) startLoop(); else if (mine && A.state.s) A.stop();
-        } else if (e.target.matches('[data-sura]')) {
-          settings.feedSura = +e.target.value; mem.loop = null; save();
-          if (loopOn()) startLoop();
-        }
-        paintSnd();
-      });
       sheet.addEventListener('click', e => {
         const b = e.target.closest('[data-voice]');
         if (!b) return;
         settings.reciter = b.dataset.voice; save();
         for (const x of sheet.querySelectorAll('[data-voice]')) x.querySelector('.tick').textContent = x === b ? '✓' : '';
-        if (loopOn()) startLoop(); else if (sound && cur) play(cur);
+        if (cur && typeof audioOf(cur.dataset.id) === 'object' && audioOf(cur.dataset.id)) { sound = true; play(cur); } // gleich hören, wie die Stimme klingt
       });
     });
   }
-  function toggleSound(btn) {
-    if (loopOn() && !btn) {
-      if (looping() && !A.state.error) return A.toggle();
-      if (!(isMine(cur) && A.state.playing)) return startLoop();
-    }
-    if (!parse(cur)) return;
+  function toggleSound() {
+    if (!cur || !audioOf(cur.dataset.id)) return;
     if (isMine(cur) && A.state.playing) { sound = false; A.toggle(); } else { sound = true; play(cur); }
   }
   let failed = '';
   const onAudio = st => {
-    if (looping()) mem.loop = { s: st.s, v: st.v };
-    paintPlay(); paintSnd();
+    paintPlay();
     if (mine && st.error && (sound || st.error !== failed)) { sound = false; toast(tx(st.error)); }
     failed = st.error;
-    if (mine && st.done && loopOn() && !looping()) startLoop();
   };
   A.onChange(onAudio);
 
@@ -305,11 +280,9 @@ export function render(app, ui) {
       const r = parse(c);
       if (r) readT = setTimeout(() => { for (let v = r.from; v <= r.to; v++) ST.read(r.s, v); }, 2500);
     }
-    // Ton an: der nächste Vers beginnt von selbst, bei Karten ohne Rezitation ist Stille
-    // Mit Dauerschleife läuft die Sure einfach weiter
-    if (loopOn()) { if (!looping()) startLoop(); }
-    else if (sound && parse(c)) play(c);
-    else if (mine && A.state.s) A.stop();
+    // Ton an: die nächste Karte beginnt von selbst, bei Karten ohne Aufnahme ist Stille
+    if (sound && audioOf(id)) play(c);
+    else if (mine) A.stop();
     paintPlay();
     if (mem.tab === 'all' && i >= box.children.length - 4) more();
   }
@@ -317,7 +290,7 @@ export function render(app, ui) {
 
   function open(tab) {
     mem.tab = tab;
-    if (mine && A.state.s && !looping()) A.stop();
+    if (mine) A.stop();
     io.disconnect();
     cur = null;
     box.innerHTML = '';
@@ -367,7 +340,7 @@ export function render(app, ui) {
   const click = e => {
     const tab = e.target.closest('[data-ftab]');
     if (tab) return open(tab.dataset.ftab);
-    if (e.target.closest('.fd-snd')) return soundSheet();
+    if (e.target.closest('.fd-snd')) return voiceSheet();
     const card = e.target.closest('.fd-card'), b = e.target.closest('[data-f]');
     if (!card || !card.dataset.id) return;
     if (card !== cur) enter(card);
@@ -386,7 +359,7 @@ export function render(app, ui) {
     }
     switch (b.dataset.f) {
       case 'save': return toggleSave(card);
-      case 'play': return toggleSound(true);
+      case 'play': return toggleSound();
       case 'share': return shareCard(card);
       case 'open': return go(r ? `#/s/${r.s}/${r.from}` : id[0] === 'd' ? '#/duas' : '#/names');
       case 'note': return openSheet(tx('Fußnote'), `<p style="white-space:pre-line">${h(card.fdNote)}</p>`);
@@ -404,7 +377,6 @@ export function render(app, ui) {
   addEventListener('resize', resize);
   document.fonts?.load('30px "Amiri Quran"', 'ا').then(() => { if (alive) resize(); }).catch(() => {});
 
-  paintSnd();
   open(mem.tab);
 
   return () => {
@@ -418,6 +390,6 @@ export function render(app, ui) {
     document.body.classList.remove('feed-on');
     delete document.body.dataset.fdTheme;
     document.removeEventListener('click', themePick);
-    if (mine && A.state.s) A.stop();
+    if (mine) A.stop();
   };
 }

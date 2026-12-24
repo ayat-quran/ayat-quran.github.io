@@ -48,7 +48,7 @@ function prep(url) {
 }
 let tok = 0, cut = 0, cutTimer = 0, advanced = -1;
 
-export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '', only: 0, pl: null, rec: null };
+export const state = { s: 0, v: 0, basmala: false, playing: false, loading: false, repeat: 'off', error: '', only: 0, pl: null, rec: null, clip: '' };
 const listeners = new Set();
 export const onChange = fn => listeners.add(fn);
 export const offChange = fn => listeners.delete(fn);
@@ -59,7 +59,7 @@ const rec = () => state.rec || settings.reciter;
 export const reciterName = () => (RECITERS.find(r => r[0] === rec()) || RECITERS[0])[1];
 
 function load(s, v, basmala) {
-  Object.assign(state, { s, v, basmala, loading: true, error: '', done: false });
+  Object.assign(state, { s, v, basmala, loading: true, error: '', clip: '' });
   const my = ++tok, url = basmala ? audioUrl(rec(), 1, 1) : audioUrl(rec(), s, v);
   clearTimeout(cutTimer); cutTimer = 0;
   // Schon vorgeladen: sofort aus dem Speicher, ohne Stille vorne. Sonst direkt laden (bleibt im Tipp-Moment, wichtig fürs iPhone).
@@ -85,8 +85,6 @@ function nextOf(s, v, basmala) {
   // Abschnitt (z. B. 20:25-28): nach dem letzten Vers aufhören
   if (state.until && state.until.s === s && v >= state.until.v && !basmala) return null;
   if (basmala) return { s, v: 1 };
-  // Dauerschleife (Impulse): dieselbe Sure immer wieder, unabhängig von der Wiederholen-Einstellung
-  if (state.cont === 'loop') return v < surah(s).verses ? { s, v: v + 1 } : { s, v: 1, b: s !== 1 && s !== 9 };
   if (state.repeat === 'verse') return { s, v };
   if (v < surah(s).verses) return { s, v: v + 1 };
   if (state.repeat === 'surah') return { s, v: 1 };
@@ -110,7 +108,7 @@ export function playOnly(s, v, times = 1) {
   load(s, v, false);
 }
 export function toggle() {
-  if (!state.s) return;
+  if (!state.s && !state.clip) return;
   if (el.paused) el.play().catch(() => {});
   else el.pause();
 }
@@ -121,6 +119,17 @@ export function playRange(s, from, to) {
   state.until = { s, v: to };
   load(s, from, false);
 }
+// Kurze eigene Aufnahme (Dua oder Name Allahs) über denselben Player: So darf auch das iPhone beim Wischen weiterspielen
+export function playClip(url, title = '') {
+  stop();
+  Object.assign(state, { clip: url, loading: true, error: '' });
+  el.src = url;
+  el.play().catch(e => {
+    if (e.name === 'NotAllowedError') { state.playing = false; state.loading = false; emit(); }
+  });
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title, artist: 'HikmAya', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] });
+  emit();
+}
 export function stop() {
   tok++; cut = 0; clearTimeout(cutTimer); cutTimer = 0;
   state.only = 0;
@@ -128,7 +137,7 @@ export function stop() {
   el.pause();
   el.removeAttribute('src');
   el.load();
-  Object.assign(state, { s: 0, v: 0, playing: false, loading: false, basmala: false, pl: null, rec: null, done: false });
+  Object.assign(state, { s: 0, v: 0, playing: false, loading: false, basmala: false, pl: null, rec: null, clip: '' });
   emit();
 }
 // Playlist: Suren nacheinander, jede mit eigener Stimme. i = Position in der Liste
@@ -181,11 +190,12 @@ el.addEventListener('ended', advance);
 function advance() {
   if (advanced === tok) return;
   advanced = tok;
+  if (state.clip) { state.playing = false; return emit(); }
   if (!state.basmala && state.s) ST.listened(state.s);
   const n = nextOf(state.s, state.v, state.basmala);
   if (state.only) state.only = n ? state.only - 1 : 0;
   if (n) load(n.s, n.v, !!n.b);
-  else if (!listStep(1)) { if (!el.ended) el.pause(); state.playing = false; state.done = true; emit(); }
+  else if (!listStep(1)) { if (!el.ended) el.pause(); state.playing = false; emit(); }
 }
 el.addEventListener('error', () => {
   if (!el.getAttribute('src')) return;

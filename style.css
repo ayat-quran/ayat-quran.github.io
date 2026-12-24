@@ -471,7 +471,6 @@ body.feed-on .tabs, body.feed-on #player { display: none; }
 .fd-back svg { width: 26px; height: 26px; }
 .fd-snd { width: 44px; height: 44px; display: grid; place-items: center; }
 .fd-snd svg { width: 25px; height: 25px; }
-.fd-snd.on svg { border-radius: 50%; animation: fdPulse 2.4s ease-in-out infinite; }
 .fd-voices .check-row { width: 100%; }
 [dir="rtl"] .fd-back svg { transform: scaleX(-1); }
 .fd-tabs { display: flex; gap: 6px; }
@@ -515,4 +514,4 @@ body.feed-on .tabs, body.feed-on #player { display: none; }
 .fd-pop { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: var(--fd-line); }
 .fd-pop svg { width: 110px; height: 110px; animation: fdPop .8s ease-out both; }
 @keyframes fdPop { 0% { transform: scale(.3); opacity: 0; } 30% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .fd-first, .fd-card.playing [data-f="play"] span, .fd-snd.on svg { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .fd-first, .fd-card.playing [data-f="play"] span { animation: none !important; } }

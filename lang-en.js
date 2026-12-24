@@ -470,9 +470,6 @@ export default {
   "Arabisch": "Arabic",
   "Erscheint zusammen mit der Übersetzung": "Shown together with the translation",
   "Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.": "The names are spoken by a computer voice. The exact pronunciation is best learned from someone who knows it well.",
-  "Ton": "Sound",
-  "Quran läuft beim Wischen": "Quran plays while swiping",
-  "Sure": "Surah",
-  "Die Sure läuft in Dauerschleife. Tippe auf eine Karte, um sie kurz anzuhalten.": "The surah plays on repeat. Tap a card to pause it.",
+  "Computerstimme": "Computer voice",
   "Gilt für die ganze App.": "Applies to the whole app."
 };
