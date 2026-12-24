@@ -468,5 +468,10 @@ export default {
   "Ganze Seite als Text": "Tüm sayfa metin olarak",
   "Arabisch": "Arapça",
   "Erscheint zusammen mit der Übersetzung": "Çeviriyle birlikte görünür",
-  "Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.": "İsimleri bir bilgisayar sesi okur. Doğru telaffuzu en iyi, bunu iyi bilen birinden öğrenirsin."
+  "Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.": "İsimleri bir bilgisayar sesi okur. Doğru telaffuzu en iyi, bunu iyi bilen birinden öğrenirsin.",
+  "Ton": "Ses",
+  "Quran läuft beim Wischen": "Kaydırırken Kuran çalsın",
+  "Sure": "Sure",
+  "Die Sure läuft in Dauerschleife. Tippe auf eine Karte, um sie kurz anzuhalten.": "Sure sürekli tekrar eder. Durdurmak için bir karta dokun.",
+  "Gilt für die ganze App.": "Tüm uygulama için geçerlidir."
 };

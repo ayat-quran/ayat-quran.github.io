@@ -59,7 +59,7 @@ const rec = () => state.rec || settings.reciter;
 export const reciterName = () => (RECITERS.find(r => r[0] === rec()) || RECITERS[0])[1];
 
 function load(s, v, basmala) {
-  Object.assign(state, { s, v, basmala, loading: true, error: '' });
+  Object.assign(state, { s, v, basmala, loading: true, error: '', done: false });
   const my = ++tok, url = basmala ? audioUrl(rec(), 1, 1) : audioUrl(rec(), s, v);
   clearTimeout(cutTimer); cutTimer = 0;
   // Schon vorgeladen: sofort aus dem Speicher, ohne Stille vorne. Sonst direkt laden (bleibt im Tipp-Moment, wichtig fürs iPhone).
@@ -85,6 +85,8 @@ function nextOf(s, v, basmala) {
   // Abschnitt (z. B. 20:25-28): nach dem letzten Vers aufhören
   if (state.until && state.until.s === s && v >= state.until.v && !basmala) return null;
   if (basmala) return { s, v: 1 };
+  // Dauerschleife (Impulse): dieselbe Sure immer wieder, unabhängig von der Wiederholen-Einstellung
+  if (state.cont === 'loop') return v < surah(s).verses ? { s, v: v + 1 } : { s, v: 1, b: s !== 1 && s !== 9 };
   if (state.repeat === 'verse') return { s, v };
   if (v < surah(s).verses) return { s, v: v + 1 };
   if (state.repeat === 'surah') return { s, v: 1 };
@@ -126,7 +128,7 @@ export function stop() {
   el.pause();
   el.removeAttribute('src');
   el.load();
-  Object.assign(state, { s: 0, v: 0, playing: false, loading: false, basmala: false, pl: null, rec: null });
+  Object.assign(state, { s: 0, v: 0, playing: false, loading: false, basmala: false, pl: null, rec: null, done: false });
   emit();
 }
 // Playlist: Suren nacheinander, jede mit eigener Stimme. i = Position in der Liste
@@ -183,7 +185,7 @@ function advance() {
   const n = nextOf(state.s, state.v, state.basmala);
   if (state.only) state.only = n ? state.only - 1 : 0;
   if (n) load(n.s, n.v, !!n.b);
-  else if (!listStep(1)) { if (!el.ended) el.pause(); state.playing = false; emit(); }
+  else if (!listStep(1)) { if (!el.ended) el.pause(); state.playing = false; state.done = true; emit(); }
 }
 el.addEventListener('error', () => {
   if (!el.getAttribute('src')) return;

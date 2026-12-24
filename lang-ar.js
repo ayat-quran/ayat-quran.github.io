@@ -468,5 +468,10 @@ export default {
   "Ganze Seite als Text": "الصفحة كاملة كنص",
   "Arabisch": "العربية",
   "Erscheint zusammen mit der Übersetzung": "تظهر مع الترجمة",
-  "Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.": "الأسماء بصوت حاسوبي. والأفضل أن تتعلم النطق الدقيق ممن يتقنه."
+  "Die Namen spricht eine Computerstimme. Die genaue Aussprache lernst du am besten bei jemandem, der sie sicher beherrscht.": "الأسماء بصوت حاسوبي. والأفضل أن تتعلم النطق الدقيق ممن يتقنه.",
+  "Ton": "الصوت",
+  "Quran läuft beim Wischen": "تشغيل القرآن أثناء التمرير",
+  "Sure": "السورة",
+  "Die Sure läuft in Dauerschleife. Tippe auf eine Karte, um sie kurz anzuhalten.": "تتكرر السورة باستمرار. المس البطاقة لإيقافها مؤقتًا.",
+  "Gilt für die ganze App.": "ينطبق على التطبيق كله."
 };
